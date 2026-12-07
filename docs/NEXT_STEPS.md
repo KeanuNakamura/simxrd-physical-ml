@@ -13,10 +13,12 @@
    structure-bootstrap tests against G-B. Record the decision.
 5. Run G2–G7. Write the finalists into `PROGRESS.md`, then do the single confirmatory test evaluation
    (`EXPERIMENT_PROTOCOL.md` §6), stratified by pretraining membership.
-6. Copy the collaborator's `model_baseline/runs/model_c_production_v1/best_model.pt` to the DGX, outside
-   the repository; it was never committed. Ask them for its SHA256. Then evaluate it on the same
-   validation split, with `--split val` and `model.checkpoint=… model.checkpoint_sha256=…` (see
-   `configs/experiments/collab_model_c_eval.yaml`), and add it to the paired comparisons.
+6. Evaluate the collaborator's Model C on the same validation split and add it to the paired comparisons.
+   Its hash is pinned in the config, and the file is on `main` at
+   `model_cnn/model_baseline/runs/model_c_production_v1/best_model.pt`:
+   `python scripts/evaluate.py --config configs/experiments/collab_model_c_eval.yaml --split val model.checkpoint=<path>`.
+   Our validation MAE should match their `history.csv` (0.000787 at epoch 9). If it does not, the loader
+   or the preprocessing differs from theirs, and that must be resolved before any comparison.
 
 ## Modelling
 

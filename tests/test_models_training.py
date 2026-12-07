@@ -173,3 +173,39 @@ def test_collaborator_checkpoint_strict_and_hash(tmp_path):
     torch.save({"model_state_dict": sd, "target_scale": 100.0}, bad)
     with pytest.raises(RuntimeError, match="Missing key"):
         CollaboratorCNN({"kind": "C", "checkpoint": str(bad)}, targets, PRODUCTION_V1_GRID)
+
+
+MODEL_C_SHA256 = "fd189655f72db4657f8d9a90c59af9be08c4bf7e4c13ac9d007916e72fcdeea2"
+
+
+def _model_c_checkpoint():
+    import os
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    cands = [os.environ.get("SIMXRD_MODEL_C_CHECKPOINT"),
+             root / "model_cnn/model_baseline/runs/model_c_production_v1/best_model.pt",
+             root / "references/model_c/model_baseline/runs/model_c_production_v1/best_model.pt"]
+    return next((Path(c) for c in cands if c and Path(c).is_file()), None)
+
+
+def test_collaborator_model_c_checkpoint():
+    """The real Model C checkpoint (when present) matches the pinned hash and loads strictly."""
+    import yaml
+
+    from simxrd_ml.models.baselines_nn import CollaboratorCNN
+    from simxrd_ml.preprocessing.grid import PRODUCTION_V1_GRID
+
+    ck = _model_c_checkpoint()
+    if ck is None:
+        pytest.skip("Model C checkpoint not present (set SIMXRD_MODEL_C_CHECKPOINT)")
+    from pathlib import Path
+
+    cfg_path = Path(__file__).resolve().parents[1] / "configs/experiments/collab_model_c_eval.yaml"
+    assert yaml.safe_load(cfg_path.read_text())["model"]["checkpoint_sha256"] == MODEL_C_SHA256
+    m = CollaboratorCNN({"kind": "C", "checkpoint": str(ck), "checkpoint_sha256": MODEL_C_SHA256},
+                        resolve_targets(["strain_rms"]), PRODUCTION_V1_GRID)
+    assert m.checkpoint_meta["epoch"] == 9 and m.checkpoint_meta["sha256_verified"]
+    x = torch.rand(2, 3500, dtype=torch.float64)
+    out = m.eval()({"ideal": x, "perturbed": x.flip(0)})["pred"]
+    assert out.shape == (2, 1) and torch.isfinite(out).all()

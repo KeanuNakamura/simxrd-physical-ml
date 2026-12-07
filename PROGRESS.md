@@ -10,7 +10,7 @@ Legend: `[x]` done and tested · `[~]` partially done · `[ ]` pending · `[!]` 
 * Upstream `atomicarchitects/bispectrum-xrd-ml` pinned at `54348893752c14f2a05924ba4bbfd7f26f50a534`.
 * Zenodo 24091709 `main.tar` downloaded; all 8 dense variants extracted and verified.
 * Production DB v1 **arrays not available** (metadata CSVs + manifest only). Collaborator Model C
-  **checkpoint not in the repository** (never committed). COD blocked. No DGX access.
+  checkpoint uploaded to `main` later the same day (`bb08bc4`), then strict-load verified (see blockers). COD blocked. No DGX access.
 
 ## Milestones
 
@@ -82,6 +82,7 @@ Legend: `[x]` done and tested · `[~]` partially done · `[ ]` pending · `[!]` 
 | 2026-12-07 | Default token readout for paired models: **block 9** (D1/D2) | validation linear probes on synthetic data: block 3–10 R² ≈ 0.93–0.95 vs pooled 0.18 (`outputs/smoke/layerwise/summary.csv`). Re-check on Production DB v1 |
 | 2026-12-07 | Pooled-only model A is a reference, not a candidate | A ≈ train-mean predictor on the smoke set for every grid method |
 | 2026-12-07 | Grid method default for production configs: **G-B** (no fill values; exact physical tokens). Pending the GRID group on v1 | equivalences proven; with D1 at block 9 all grid methods incl. the G-D0 control are within ±0.00002 MAE, every paired CI spans 0 (synthetic) |
+| 2026-12-07 | Pin the uploaded Model C checkpoint by SHA256 `fd189655f72d…` and require a strict load | collaborator classes load it with no missing or unexpected keys; epoch 9 matches the README |
 | 2026-12-07 | Keep model G (raw windows) and ridge_physics as mandatory references in every v1 comparison | synthetic: G vs D1-block9 inconclusive (+0.000150 [−0.000035, +0.000353]); ridge beats every learned model |
 
 ## Test-split evaluations performed
@@ -91,6 +92,6 @@ None. (No confirmatory test evaluation has been run on any dataset.)
 ## Outstanding blockers
 
 * Production DB v1/v2 arrays: transferred to the DGX separately; not available here.
-* Collaborator Model C checkpoint: listed in the collaborator's README as `model_baseline/runs/model_c_production_v1/best_model.pt`, but never committed: the repository's initial `.gitignore` excludes `runs/` and `*.pt`. It has to be copied to the DGX separately; ask the collaborator for its SHA256.
+* Collaborator Model C: the checkpoint is on `main` (`bb08bc4`, `model_cnn/model_baseline/runs/model_c_production_v1/best_model.pt`). It is SHA256-pinned in `collab_model_c_eval.yaml` and loads strictly (537,553 params, epoch 9; its metadata gives val MAE 0.000787). It cannot be evaluated until the Production DB v1 arrays are available (DGX). Note that it is a weight file tracked in git, against the repository rule; decide whether to keep it there.
 * GPU/DGX: all CUDA paths implemented and unit-tested on CPU where possible, **never executed on a GPU**.
 * Production wavelength / line profile: unconfirmed (adapters assume 1.54184 Å).

@@ -104,7 +104,7 @@ and would limit claims of transfer.
 
 After the validation-based phases finish, fix (and commit to `PROGRESS.md`) at most 5 finalists: the best
 physical baseline, the best frozen model, the best fine-tuned model, the best grid method if it differs, and
-the collaborator's Model C if its checkpoint is provided. Then, once:
+the collaborator's Model C (checkpoint pinned in `collab_model_c_eval.yaml`). Then, once:
 
 ```bash
 python scripts/evaluate.py --run outputs/prod_v1/<run> --split test --confirm-test

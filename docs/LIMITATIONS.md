@@ -9,11 +9,13 @@
   (`references/production_db_v1_metadata/`). Schema handling, split logic, label definitions and the
   pretraining-overlap audit were verified against them. **No model was trained or evaluated on Production DB
   v1 or v2**, and no Production performance is claimed.
-* **No collaborator checkpoint.** Model C's code is present and wrapped exactly, but its trained weights are
-  not. The checkpoint is listed in the collaborator's README as
-  `model_baseline/runs/model_c_production_v1/best_model.pt`, but it was never committed: the repository's
-  initial `.gitignore` excludes `runs/` and `*.pt`. Its reported test MAE (0.000752) is quoted from the
-  collaborator's README and was not reproduced.
+* **Collaborator Model C: checkpoint verified, performance not reproduced.** The repository owner uploaded
+  `model_cnn/model_baseline/runs/model_c_production_v1/best_model.pt` to `main` (commit `bb08bc4`). Its
+  SHA256 (`fd189655…eea2`) is pinned in `configs/experiments/collab_model_c_eval.yaml`. It loads strictly
+  into the collaborator's unmodified `StrainCNNModelC`: 537,553 parameters, all finite, best epoch 9. It
+  has not been run on Production data, because the arrays are not available here. Its numbers are quoted
+  from the collaborator and were not reproduced. Their test MAE is 0.000752 (README). The checkpoint's own
+  metadata and `history.csv` give a validation MAE of 0.000787 at epoch 9, on 3000 samples.
 * **Wavelength and line profile of the Production DBs are unconfirmed.** Every adapter assumes the
   pretraining wavelength (1.54184 Å) unless configured otherwise.
 * **COD was unreachable**, so synthetic structures come from 14 pymatgen-bundled Materials Project
