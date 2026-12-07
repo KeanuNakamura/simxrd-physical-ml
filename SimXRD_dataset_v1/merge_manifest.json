@@ -1,0 +1,24 @@
+{
+  "status": "complete",
+  "dataset": "SimXRD Production DB v1",
+  "structure_count": 1000,
+  "ideal_xrd_count": 1000,
+  "perturbed_xrd_count": 30000,
+  "samples_per_structure": 30,
+  "dtype": "float64",
+  "xrd_length": 3500,
+  "strain_label": "lattice_axis_length_rms",
+  "source_generation_manifest_sha256": "f2a64ec1ebac1d13063fa2aaf0a4a9cd65c0e9144f5ffacfbbc28af96b91464b",
+  "config_sha256": "45edc617ea0e631262fc1bc7933624a2646842eef7dcdd08338a8555641563a5",
+  "selection_sha256": "fd7d6a14ce33ca66ff5a8efed861d0a3b903a58b3e047ef2d0f76389c711b350",
+  "sampling_plan_sha256": "cdd5b35f1993e0fdf7c9f8b81b94bd53e9699fa721304d49eaae7721b50ade7b",
+  "readback": "all_1000_chunks_exact_array_match",
+  "files": {
+    "ideal_xrd": "ideal_xrd.npy",
+    "perturbed_xrd": "perturbed_xrd.npy",
+    "lattice_before": "lattice_before.npy",
+    "lattice_after": "lattice_after.npy",
+    "structures": "structures.csv",
+    "samples": "samples.csv"
+  }
+}

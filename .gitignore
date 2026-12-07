@@ -1,0 +1,46 @@
+# Python environments
+.venv/
+.venv*/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Research data and outputs
+data/
+datasets/
+checkpoints/
+weights/
+outputs/
+runs/
+artifacts/
+cache/
+logs/
+downloads/
+
+# Large binary files
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.tar
+*.tar.gz
+*.zip
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+
+# System files
+.DS_Store
+
+# Local configuration
+.claude/settings.local.json
