@@ -44,3 +44,8 @@ downloads/
 
 # Local configuration
 .claude/settings.local.json
+
+# Pinned upstream source checkout (fetched by scripts/fetch_pretrained.py)
+third_party/
+# Matplotlib/pytest temp
+.mplconfig/
