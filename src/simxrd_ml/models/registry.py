@@ -45,6 +45,7 @@ def build_model(cfg: dict, targets: list[TargetSpec], src_grid: AngularGrid) -> 
         raise KeyError(f"Unknown model '{cfg['name']}'. Options: {sorted(REGISTRY)} or {sorted(ALIASES)}")
     model = REGISTRY[name](cfg, targets, src_grid)
     model.registry_name = name
+    model.targets = list(targets)  # every model exposes its targets (prediction / unit conversion rely on it)
     return model
 
 

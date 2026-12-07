@@ -38,6 +38,17 @@ def test_forward_backward(batch, name):
         assert all(p.grad is None for p in m.backbone.encoder.parameters())  # frozen encoder gets no gradient
 
 
+@pytest.mark.parametrize("name", ["G", "paired_cnn", "D1"])
+def test_predict_frame_physical_units(batch, name):
+    from simxrd_ml.training.trainer import predict
+
+    d, ds, _ = batch
+    m = build_model({"name": name, "backbone": dict(BACKBONE)}, ds.targets, d.grid)
+    df = predict(m, ds, torch.device("cpu"), 16)
+    assert len(df) == len(ds) and {"strain_rms_true", "strain_rms_pred", "structure_index"} <= set(df.columns)
+    assert np.allclose(df["strain_rms_true"].to_numpy(), ds.target_values[:, 0])  # physical units
+
+
 def test_physics_hybrid(batch):
     d, ds, b = batch
     m = build_model({"name": "F", "backbone": dict(BACKBONE)}, ds.targets, d.grid)

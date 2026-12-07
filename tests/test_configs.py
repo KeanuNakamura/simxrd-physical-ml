@@ -62,3 +62,12 @@ def test_scripts_do_not_shadow_stdlib_profile():
     for p in (project_root() / "scripts").glob("*.py"):
         if p.name != "run_experiments.py":
             assert "sys.path[0] = " in p.read_text(), p.name
+
+
+def test_evaluate_refuses_test_split_without_confirmation(tmp_path):
+    import subprocess
+    import sys
+
+    r = subprocess.run([sys.executable, "scripts/evaluate.py", "--run", str(tmp_path), "--split", "test"],
+                       cwd=project_root(), capture_output=True, text=True)
+    assert r.returncode != 0 and "confirm-test" in (r.stderr + r.stdout)

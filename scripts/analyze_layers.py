@@ -4,7 +4,7 @@
   python scripts/analyze_layers.py --data data/grid_study/r10-80_s0.02 --out outputs/smoke/layerwise \
       --backbones pretrained:G-B random:G-B pretrained:G-A pretrained:G-C pretrained:G-D0 --max-pairs 400
 
-For every backbone spec ``<init>:<grid method>`` this writes
+For every backbone spec ``<init>:<grid method>[:nonoverlap|:<min_coverage>]`` this writes
   <out>/<init>_<method>/sensitivity.csv   per-layer means: rel. L2 change, cosine, zero-/small-strain floor,
                                           Spearman(rel. change, strain_rms), token-change vs peak correlation
   <out>/<init>_<method>/probes.csv        ridge probe per layer (train fit, alpha on val): val MAE/RMSE/R2
@@ -59,11 +59,17 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     for spec in args.backbones:
-        init, method = spec.split(":")
+        init, method, *opts = spec.split(":")
+        gcfg = {"method": method}
+        for o in opts:  # e.g. pretrained:G-D:nonoverlap, pretrained:G-C:0.5
+            if o == "nonoverlap":
+                gcfg["native_stride"] = "nonoverlap"
+            else:
+                gcfg["min_coverage"] = float(o)
         t0 = time.time()
         bb = build_backbone({"variant": args.variant, "init": init, "seed": args.seed,
-                             "grid_adapter": {"method": method}, "trainability": {"preset": "frozen"}}, data.grid)
-        d = out / f"{init}_{method}"
+                             "grid_adapter": gcfg, "trainability": {"preset": "frozen"}}, data.grid)
+        d = out / "_".join([init, method, *opts])
         d.mkdir(exist_ok=True)
         fr_tr, pf_tr = layer_statistics(bb, splits["train"], args.layers, args.batch_size, device, args.max_pairs, args.seed)
         fr_va, pf_va = layer_statistics(bb, splits["val"], args.layers, args.batch_size, device, args.max_pairs, args.seed)
