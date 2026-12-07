@@ -1,0 +1,11 @@
+# CPU smoke test on the synthetic grid-study dataset (production-like 10-80 deg / 0.02 deg grid).
+defaults: [training/cpu_smoke.yaml]
+data:
+  root: data/grid_study/r10-80_s0.02
+  targets: [strain_rms]
+model:
+  name: A
+  backbone: {variant: mpfull_aug_bispec, init: pretrained, grid_adapter: {method: G-B}, trainability: {preset: frozen}}
+run:
+  name: smoke_A
+  output_dir: outputs/smoke

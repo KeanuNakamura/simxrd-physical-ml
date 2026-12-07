@@ -249,9 +249,12 @@ class NativeLocalTokenizer(nn.Module):
         B = xz.shape[0]
         T, N = self.gather_idx.shape
         win = xz.index_select(1, self.gather_idx.reshape(-1)).view(B, T, N)
-        w = self.weight.index_select(0, self.phase)  # (T, H, N)
-        h = torch.einsum("btn,thn->bth", win, w) + self.bias
-        return self.rest(h)
+        h = None
+        for p in range(self.ratio):  # one dense matmul per phase, then select (fast on CPU and GPU)
+            hp = win @ self.weight[p].t()
+            sel = (self.phase == p).view(1, -1, 1)
+            h = hp if h is None else torch.where(sel, hp, h)
+        return self.rest(h + self.bias)
 
 
 class GridAdaptedBackbone(nn.Module):

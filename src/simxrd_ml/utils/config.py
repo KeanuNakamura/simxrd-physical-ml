@@ -8,6 +8,7 @@ Overrides use ``key.sub=value`` syntax and values are parsed as YAML scalars.
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +47,19 @@ def load_config(path: str | Path, overrides: list[str] | None = None) -> dict:
     merged = deep_merge(merged, cfg)
     for ov in overrides or []:
         apply_override(merged, ov)
-    return merged
+    return expand_env(merged)
+
+
+def expand_env(node: Any) -> Any:
+    """Expand ${VAR} in string values; unresolved variables become None (explicitly 'unset')."""
+    if isinstance(node, dict):
+        return {k: expand_env(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [expand_env(v) for v in node]
+    if isinstance(node, str) and "$" in node:
+        out = os.path.expandvars(node)
+        return None if "${" in out else out
+    return node
 
 
 def apply_override(cfg: dict, override: str) -> None:

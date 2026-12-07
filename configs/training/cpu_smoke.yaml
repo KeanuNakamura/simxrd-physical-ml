@@ -1,0 +1,19 @@
+training:
+  epochs: 3
+  batch_size: 16
+  grad_accum: 1
+  lr: {new: 1.0e-3, adapter: 1.0e-4, tokenizer: 1.0e-5, transformer: 1.0e-5, pool: 1.0e-5, head: 1.0e-5}
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  scheduler: cosine
+  clip_grad_norm: 1.0
+  loss: mse
+  early_stopping: {patience: 5, metric: val_mae}
+  num_workers: 0
+  feature_cache: {enabled: true, dtype: float32, batch_size: 32}
+run:
+  device: cpu
+  precision: fp32
+  seed: 0
+  evaluate_test: false
+  n_boot: 200

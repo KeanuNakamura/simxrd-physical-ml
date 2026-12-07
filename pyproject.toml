@@ -46,4 +46,4 @@ extend-exclude = ["references", "third_party"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
-ignore = ["E501", "B905", "UP038"]
+ignore = ["E501", "B905"]
