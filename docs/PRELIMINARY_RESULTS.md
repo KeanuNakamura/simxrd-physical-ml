@@ -250,7 +250,7 @@ about GB10 throughput**, which `scripts/profile.py` must measure on the DGX (`DG
 ## 11. What these results do not show
 
 * Anything about Production DB v1/v2 accuracy, or about how the collaborator's Model C compares (its
-  checkpoint is unavailable; its reported test MAE of 0.000752 is a test-split number from a different
+  checkpoint is not in the repository; its reported test MAE of 0.000752 is a test-split number from a different
   setting and is not comparable to these validation numbers).
 * Fine-tuning of encoder blocks. Only frozen encoders and the G-D adapter were trained on CPU; the
   `last4`/`full` presets are tested for correctness, not for accuracy.

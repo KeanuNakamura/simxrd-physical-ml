@@ -13,9 +13,10 @@
    structure-bootstrap tests against G-B. Record the decision.
 5. Run G2–G7. Write the finalists into `PROGRESS.md`, then do the single confirmatory test evaluation
    (`EXPERIMENT_PROTOCOL.md` §6), stratified by pretraining membership.
-6. If the collaborator shares `model_c_production_v1/best_model.pt`, evaluate it with
-   `configs/experiments/collab_model_c_eval.yaml` on the same validation split and add it to the paired
-   comparisons.
+6. Copy the collaborator's `model_baseline/runs/model_c_production_v1/best_model.pt` to the DGX, outside
+   the repository; it was never committed. Ask them for its SHA256. Then evaluate it on the same
+   validation split, with `--split val` and `model.checkpoint=… model.checkpoint_sha256=…` (see
+   `configs/experiments/collab_model_c_eval.yaml`), and add it to the paired comparisons.
 
 ## Modelling
 

@@ -21,7 +21,7 @@ from torch import nn
 from simxrd_ml.data.schema import TargetSpec
 from simxrd_ml.models.heads import AttentionPool, OutputHead, mlp
 from simxrd_ml.preprocessing.grid import AngularGrid
-from simxrd_ml.utils.io import project_root
+from simxrd_ml.utils.io import project_root, sha256_file
 
 
 def _max_norm(y: torch.Tensor) -> torch.Tensor:
@@ -99,6 +99,9 @@ class CollaboratorCNN(nn.Module):
 
     ``checkpoint``: optional path to the collaborator's ``best_model.pt`` (state dict under 'model_state_dict',
     target_scale 100). Strict loading; the expected trainable parameter counts are 537,441 (A) / 537,553 (C).
+    ``checkpoint_sha256``: the SHA256 the collaborator gave for that file. The file is not published with a
+    pinned hash, so a run without it records the computed hash in ``checkpoint_meta`` but cannot claim the
+    file was verified against its author.
     """
 
     EXPECTED_PARAMS = {"A": 537441, "C": 537553}
@@ -117,11 +120,16 @@ class CollaboratorCNN(nn.Module):
             raise RuntimeError(f"Model {self.kind} has {n} params, expected {self.EXPECTED_PARAMS[self.kind]}")
         ckpt = cfg.get("checkpoint")
         if ckpt:
+            digest = sha256_file(ckpt)
+            expected = cfg.get("checkpoint_sha256")
+            if expected and digest.lower() != str(expected).lower():
+                raise ValueError(f"SHA256 mismatch for {ckpt}: {digest} != {expected}")
             state = torch.load(ckpt, map_location="cpu", weights_only=True)
             if float(state.get("target_scale", 100.0)) != 100.0:
                 raise ValueError("Unexpected target scale in collaborator checkpoint")
             self.net.load_state_dict(state["model_state_dict"], strict=True)
             self.checkpoint_meta = {k: state[k] for k in ("epoch", "val_mae", "val_rmse") if k in state}
+            self.checkpoint_meta.update(sha256=digest, sha256_verified=bool(expected))
 
     def forward(self, batch):
         if self.kind == "C":

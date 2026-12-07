@@ -1,7 +1,9 @@
 # Evaluate the collaborator's exact Model C (architecture imported unmodified from references/model_c).
-# Requires the collaborator's trained checkpoint (not in this repository) and Production DB v1:
-#   python scripts/evaluate.py --config configs/experiments/collab_model_c_eval.yaml \
-#       model.checkpoint=/path/to/model_c_production_v1/best_model.pt
+# Requires the collaborator's trained checkpoint and Production DB v1. The checkpoint is listed in their
+# README as model_baseline/runs/model_c_production_v1/best_model.pt but was never committed (the
+# repository's initial .gitignore excludes runs/ and *.pt); copy it to the DGX, outside the repo:
+#   python scripts/evaluate.py --config configs/experiments/collab_model_c_eval.yaml --split val \
+#       model.checkpoint=/path/to/model_c_production_v1/best_model.pt model.checkpoint_sha256=<from collaborator>
 # Without model.checkpoint the network is randomly initialised: that is NOT Model C's reported performance.
 defaults: [data/production_v1.yaml]
 data:
@@ -10,6 +12,7 @@ model:
   name: collab_cnn
   kind: C
   checkpoint: null
+  checkpoint_sha256: null
 run:
   name: collab_model_c
   device: auto

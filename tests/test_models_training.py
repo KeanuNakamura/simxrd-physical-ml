@@ -149,3 +149,27 @@ def test_feature_cache_refuses_trainable(fixture_dataset, tmp_path):
     bb3 = build_backbone(dict(BACKBONE, grid_adapter={"method": "G-A"}), d.grid)
     k3 = FeatureCache(tmp_path, bb3, d, ("pooled",)).key_hash
     assert len({k1, k2, k3}) == 3
+
+
+def test_collaborator_checkpoint_strict_and_hash(tmp_path):
+    from simxrd_ml.models.baselines_nn import CollaboratorCNN
+    from simxrd_ml.preprocessing.grid import PRODUCTION_V1_GRID
+    from simxrd_ml.utils.io import sha256_file
+
+    targets = resolve_targets(["strain_rms"])
+    ref = CollaboratorCNN({"kind": "C"}, targets, PRODUCTION_V1_GRID)
+    ck = tmp_path / "best_model.pt"
+    torch.save({"model_state_dict": ref.net.state_dict(), "target_scale": 100.0, "epoch": 9}, ck)
+    digest = sha256_file(ck)
+    m = CollaboratorCNN({"kind": "C", "checkpoint": str(ck), "checkpoint_sha256": digest}, targets, PRODUCTION_V1_GRID)
+    assert m.checkpoint_meta["sha256_verified"] and m.checkpoint_meta["epoch"] == 9
+    for k, v in m.net.state_dict().items():
+        assert torch.equal(v, ref.net.state_dict()[k])
+    with pytest.raises(ValueError, match="SHA256 mismatch"):
+        CollaboratorCNN({"kind": "C", "checkpoint": str(ck), "checkpoint_sha256": "0" * 64}, targets, PRODUCTION_V1_GRID)
+    bad = tmp_path / "bad.pt"
+    sd = dict(ref.net.state_dict())
+    sd.pop(next(iter(sd)))
+    torch.save({"model_state_dict": sd, "target_scale": 100.0}, bad)
+    with pytest.raises(RuntimeError, match="Missing key"):
+        CollaboratorCNN({"kind": "C", "checkpoint": str(bad)}, targets, PRODUCTION_V1_GRID)

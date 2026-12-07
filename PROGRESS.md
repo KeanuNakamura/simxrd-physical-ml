@@ -10,7 +10,7 @@ Legend: `[x]` done and tested · `[~]` partially done · `[ ]` pending · `[!]` 
 * Upstream `atomicarchitects/bispectrum-xrd-ml` pinned at `54348893752c14f2a05924ba4bbfd7f26f50a534`.
 * Zenodo 24091709 `main.tar` downloaded; all 8 dense variants extracted and verified.
 * Production DB v1 **arrays not available** (metadata CSVs + manifest only). Collaborator Model C
-  **checkpoint not available**. COD blocked. No DGX access.
+  **checkpoint not in the repository** (never committed). COD blocked. No DGX access.
 
 ## Milestones
 
@@ -91,6 +91,6 @@ None. (No confirmatory test evaluation has been run on any dataset.)
 ## Outstanding blockers
 
 * Production DB v1/v2 arrays: transferred to the DGX separately; not available here.
-* Collaborator Model C checkpoint (`model_c_production_v1/best_model.pt`): not provided.
+* Collaborator Model C checkpoint: listed in the collaborator's README as `model_baseline/runs/model_c_production_v1/best_model.pt`, but never committed: the repository's initial `.gitignore` excludes `runs/` and `*.pt`. It has to be copied to the DGX separately; ask the collaborator for its SHA256.
 * GPU/DGX: all CUDA paths implemented and unit-tested on CPU where possible, **never executed on a GPU**.
 * Production wavelength / line profile: unconfirmed (adapters assume 1.54184 Å).
