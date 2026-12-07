@@ -365,7 +365,7 @@ def physics_features_for_splits(data: PairedXRDData, splits: dict, cfg: dict) ->
     from simxrd_ml.training.feature_cache import dataset_identity
 
     cdir = Path(cfg.get("training", {}).get("feature_cache", {}).get("dir") or project_root() / "cache" / "features")
-    key = stable_hash({"physics": FEATURE_NAMES, "dataset": dataset_identity(data), "v": 1})[:16]
+    key = stable_hash({"physics": FEATURE_NAMES, "dataset": dataset_identity(data), "v": 2})[:16]
     out = {}
     for sp, ds in splits.items():
         f = cdir / f"physics_{key}_{sp}_{len(ds)}_{stable_hash(ds.rows.tolist())[:8]}.npy"

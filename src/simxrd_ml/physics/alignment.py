@@ -17,7 +17,7 @@ Information setting: these methods see exactly what the neural models see (the t
 from __future__ import annotations
 
 import numpy as np
-from scipy.signal import find_peaks
+from scipy.signal import find_peaks, peak_widths
 
 FEATURE_NAMES = [
     "global_eps", "global_abs_eps", "global_corr", "global_corr_gain",
@@ -105,9 +105,6 @@ def match_peaks(x, ideal, pert, max_eps: float = 0.02, prominence: float = 0.02,
     pk, props = find_peaks(yi, prominence=prominence)
     if pk.size == 0:
         return {"eps": np.zeros(0), "conf": np.zeros(0), "tt": np.zeros(0), "shift": np.zeros(0), "width_ratio": np.zeros(0)}
-    widths = np.maximum(props["right_bases"] - props["left_bases"], 2)
-    from scipy.signal import peak_widths
-
     fw_i = peak_widths(yi, pk, rel_height=0.5)[0]
     keep = np.ones(pk.size, bool)
     d = np.diff(pk)
@@ -125,6 +122,8 @@ def match_peaks(x, ideal, pert, max_eps: float = 0.02, prominence: float = 0.02,
         if win.sum() < 3:
             continue
         j = np.nonzero(win)[0][np.argmax(yp[win])]
+        if j == 0 or j == len(x) - 1 or yp[j] < yp[j - 1] or yp[j] < yp[j + 1]:
+            continue  # window maximum is not a local peak (edge of the search window)
         if yp[j] < 0.25 * yi[i]:
             continue  # peak lost (intensity change / overlap) -> no match
         half = max(2, int(fw_i[np.searchsorted(pk, i)]))
@@ -141,7 +140,6 @@ def match_peaks(x, ideal, pert, max_eps: float = 0.02, prominence: float = 0.02,
         shifts.append(tt1 - tt0)
         fw_p = peak_widths(yp, [j], rel_height=0.5)[0][0]
         wr.append(fw_p / max(fw_i[np.searchsorted(pk, i)], 1e-6))
-    _ = widths
     return {"eps": np.array(eps), "conf": np.array(conf), "tt": np.array(tts), "shift": np.array(shifts),
             "width_ratio": np.array(wr)}
 

@@ -109,6 +109,6 @@ def uncertainty_metrics(y: np.ndarray, mu: np.ndarray, var: np.ndarray, levels=(
     for lv in levels:
         q = norm.ppf(0.5 + lv / 2)
         cov[str(lv)] = {"empirical": float(np.mean(z <= q)), "mean_width": float(np.mean(2 * q * sd))}
-    rho = spearmanr(np.abs(y - mu), sd).correlation if y.size > 2 else float("nan")
+    rho = spearmanr(np.abs(y - mu), sd).correlation if (y.size > 2 and np.ptp(sd) > 0) else float("nan")
     return {"nll": gaussian_nll(y, mu, var), "coverage": cov, "spearman_abs_err_vs_sd": float(rho),
             "mean_sd": float(sd.mean())}

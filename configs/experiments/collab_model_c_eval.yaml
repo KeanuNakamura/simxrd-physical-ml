@@ -1,0 +1,16 @@
+# Evaluate the collaborator's exact Model C (architecture imported unmodified from references/model_c).
+# Requires the collaborator's trained checkpoint (not in this repository) and Production DB v1:
+#   python scripts/evaluate.py --config configs/experiments/collab_model_c_eval.yaml \
+#       model.checkpoint=/path/to/model_c_production_v1/best_model.pt
+# Without model.checkpoint the network is randomly initialised: that is NOT Model C's reported performance.
+defaults: [data/production_v1.yaml]
+data:
+  targets: [strain_rms]
+model:
+  name: collab_cnn
+  kind: C
+  checkpoint: null
+run:
+  name: collab_model_c
+  device: auto
+  precision: fp32
