@@ -1,0 +1,59 @@
+# Production DB v1 experiment matrix (DGX). Validation-only selection; no run evaluates the test split.
+#   python scripts/run_experiments.py --matrix configs/experiments/matrix_production_v1.yaml --group g1 g2
+# Confirmatory test evaluation of the pre-registered finalists afterwards (EXPERIMENT_PROTOCOL.md §6).
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1
+seeds: [0, 1, 2]
+common: []
+runs:
+  # G1 physical / trivial baselines
+  - {name: g1_baselines, kind: baselines, group: g1, data: "${SIMXRD_PRODUCTION_V1_ROOT}"}
+
+  # G2 representation: pretrained vs random-init vs raw windows (frozen, token readout + pooled readout)
+  - {name: g2_D1_pre, group: g2, overrides: []}
+  - {name: g2_D1_rand, group: g2, overrides: [model.backbone.init=random]}
+  - {name: g2_A_pre, group: g2, overrides: [model.name=A]}
+  - {name: g2_A_rand, group: g2, overrides: [model.name=A, model.backbone.init=random]}
+  - {name: g2_G_raw, group: g2, overrides: [model.name=G, training.feature_cache.enabled=false]}
+
+  # G3 paired architectures on frozen G-B features
+  - {name: g3_D2, group: g3, overrides: [model.name=D2]}
+  - {name: g3_D3, group: g3, overrides: [model.name=D3]}
+  - {name: g3_E, group: g3, overrides: [model.name=E]}
+  - {name: g3_C, group: g3, overrides: [model.name=C]}
+  - {name: g3_F, group: g3, overrides: [model.name=F]}
+  - {name: g3_paired_cnn, group: g3, overrides: [model.name=paired_cnn, training.feature_cache.enabled=false, training.lr.new=3.0e-4]}
+  - {name: g3_B_expand_last4, group: g3, overrides: [model.name=B, "model.backbone.trainability={preset: last4}", training.feature_cache.enabled=false]}
+
+  # G4 fine-tuning depth (D2 readout; caches disabled automatically when the encoder trains)
+  - {name: g4_D2_pool, group: g4, overrides: [model.name=D2, "model.backbone.trainability={preset: pool}"]}
+  - {name: g4_D2_last2, group: g4, overrides: [model.name=D2, "model.backbone.trainability={preset: last2}"]}
+  - {name: g4_D2_last4, group: g4, overrides: [model.name=D2, "model.backbone.trainability={preset: last4}"]}
+  - {name: g4_D2_full, group: g4, overrides: [model.name=D2, "model.backbone.trainability={preset: full}", model.backbone.grad_checkpointing=true, training.batch_size=32]}
+
+  # G5 checkpoint variants (pretraining data / augmentation / target); stratify by pretraining membership
+  - {name: g5_mp20_aug_bispec, group: g5, overrides: [model.backbone.variant=mp20_aug_bispec]}
+  - {name: g5_mpfull_cag_bispec, group: g5, overrides: [model.backbone.variant=mpfull_cag_bispec]}
+  - {name: g5_mpfull_aug_direct, group: g5, overrides: [model.backbone.variant=mpfull_aug_direct]}
+  - {name: g5_mp20_cag_bispec, group: g5, overrides: [model.backbone.variant=mp20_cag_bispec]}
+
+  # G6 data efficiency (fraction of TRAIN structures; val/test unchanged)
+  - {name: g6_frac05, group: g6, overrides: [data.train_structure_fraction=0.05]}
+  - {name: g6_frac10, group: g6, overrides: [data.train_structure_fraction=0.10]}
+  - {name: g6_frac25, group: g6, overrides: [data.train_structure_fraction=0.25]}
+  - {name: g6_frac50, group: g6, overrides: [data.train_structure_fraction=0.50]}
+  - {name: g6_frac05_phys, group: g6, overrides: [model.name=F, model.use_backbone=false, data.train_structure_fraction=0.05]}
+
+  # G7 targets and uncertainty
+  - {name: g7_axis_multitarget, group: g7, overrides: ["data.targets=[strain_rms, strain_a, strain_b, strain_c]"]}
+  - {name: g7_probabilistic, group: g7, overrides: [model.probabilistic=true, training.loss=gaussian_nll]}
+
+  # GRID adaptation (frozen, identical D1/block9 readout); G-D adapter-only and partial fine-tuning
+  - {name: grid_GA, group: grid, overrides: [model.backbone.grid_adapter.method=G-A]}
+  - {name: grid_GC05, group: grid, overrides: ["model.backbone.grid_adapter={method: G-C, min_coverage: 0.5}"]}
+  - {name: grid_GC05_missemb, group: grid, overrides: ["model.backbone.grid_adapter={method: G-C, min_coverage: 0.5, missing_embedding: true}", model.backbone.adapter_trainable=true]}
+  - {name: grid_GD_adapter, group: grid, overrides: [model.backbone.grid_adapter.method=G-D, model.backbone.adapter_trainable=true]}
+  - {name: grid_GDno_adapter, group: grid, overrides: ["model.backbone.grid_adapter={method: G-D, native_stride: nonoverlap}", model.backbone.adapter_trainable=true]}
+  - {name: grid_GD_random_adapter, group: grid, overrides: ["model.backbone.grid_adapter={method: G-D, native_init: random}", model.backbone.adapter_trainable=true]}
+  - {name: grid_GD_last4, group: grid, overrides: [model.backbone.grid_adapter.method=G-D, "model.backbone.trainability={preset: last4}", model.backbone.adapter_trainable=true]}
+  - {name: grid_GD0_naive, group: grid, overrides: [model.backbone.grid_adapter.method=G-D0]}

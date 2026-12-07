@@ -37,7 +37,19 @@ runs:
   - {name: arch_A_diffonly_frozen, group: arch, overrides: ["model.ops=[diff, absdiff]"]}
   - {name: arch_D1_frozen, group: arch, overrides: [model.name=D1]}
   - {name: arch_D2_frozen, group: arch, overrides: [model.name=D2]}
+  # token layer chosen from the validation linear-probe analysis (scripts/analyze_layers.py): block9
+  - {name: arch_D1_block9_frozen, group: arch, overrides: [model.name=D1, model.layer=block9]}
+  - {name: arch_D2_block9_frozen, group: arch, overrides: [model.name=D2, model.layer=block9]}
   - {name: arch_E_frozen, group: arch, overrides: [model.name=E]}
   - {name: arch_C_frozen, group: arch, overrides: [model.name=C]}
   - {name: arch_G_rawwindow, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false]}
   - {name: arch_F_hybrid, group: arch, overrides: [model.name=F]}
+
+  # ---- grid adaptation with a token-level readout (D1 on block9; the pooled readout of A is weak, see
+  #      docs/PRELIMINARY_RESULTS.md). Frozen encoder, cached features, identical head and budget.
+  #      G-B reference = arch_D1_block9_frozen.
+  - {name: gridtok_GA_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, model.backbone.grid_adapter.method=G-A]}
+  - {name: gridtok_GC_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, "model.backbone.grid_adapter={method: G-C, min_coverage: 0.5}"]}
+  - {name: gridtok_GD0_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, model.backbone.grid_adapter.method=G-D0]}
+  - {name: gridtok_GDno_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, "model.backbone.grid_adapter={method: G-D, native_stride: nonoverlap}"]}
+  - {name: gridtok_GB_D1_random, group: gridtok, overrides: [model.name=D1, model.layer=block9, model.backbone.init=random]}

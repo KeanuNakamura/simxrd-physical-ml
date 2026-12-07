@@ -1,0 +1,23 @@
+# Controlled four-grid study on synthetic data: identical structures / perturbations / splits rendered on
+# 10-80/0.02, 10-80/0.01, 5-90/0.02, 5-90/0.01. Generate first (scale n_per_structure up on the DGX):
+#   python scripts/generate_synthetic_dataset.py --config configs/data/synthetic_grid_study.yaml --out data/grid_study
+# On 5-90/0.01 every method reduces to the native pretrained input (G-A == G-B == pretrained grid).
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/grid_study
+seeds: [0, 1, 2]
+common: [data.grid=null, data.wavelength=null]
+runs:
+  - {name: bl_r10-80_s0.02, kind: baselines, group: baselines, data: data/grid_study/r10-80_s0.02}
+  - {name: bl_r10-80_s0.01, kind: baselines, group: baselines, data: data/grid_study/r10-80_s0.01}
+  - {name: bl_r5-90_s0.02, kind: baselines, group: baselines, data: data/grid_study/r5-90_s0.02}
+  - {name: bl_r5-90_s0.01, kind: baselines, group: baselines, data: data/grid_study/r5-90_s0.01}
+  - {name: r5-90_s0.01_native, group: g, overrides: [data.root=data/grid_study/r5-90_s0.01, model.backbone.grid_adapter.method=G-A]}
+  - {name: r5-90_s0.02_GA, group: g, overrides: [data.root=data/grid_study/r5-90_s0.02, model.backbone.grid_adapter.method=G-A]}
+  - {name: r5-90_s0.02_GD, group: g, overrides: [data.root=data/grid_study/r5-90_s0.02, model.backbone.grid_adapter.method=G-D]}
+  - {name: r10-80_s0.01_GA, group: g, overrides: [data.root=data/grid_study/r10-80_s0.01, model.backbone.grid_adapter.method=G-A]}
+  - {name: r10-80_s0.01_GB, group: g, overrides: [data.root=data/grid_study/r10-80_s0.01, model.backbone.grid_adapter.method=G-B]}
+  - {name: r10-80_s0.02_GA, group: g, overrides: [data.root=data/grid_study/r10-80_s0.02, model.backbone.grid_adapter.method=G-A]}
+  - {name: r10-80_s0.02_GB, group: g, overrides: [data.root=data/grid_study/r10-80_s0.02, model.backbone.grid_adapter.method=G-B]}
+  - {name: r10-80_s0.02_GC, group: g, overrides: [data.root=data/grid_study/r10-80_s0.02, "model.backbone.grid_adapter={method: G-C, min_coverage: 0.5}"]}
+  - {name: r10-80_s0.02_GD, group: g, overrides: [data.root=data/grid_study/r10-80_s0.02, model.backbone.grid_adapter.method=G-D]}
+  - {name: r10-80_s0.02_GD0, group: g, overrides: [data.root=data/grid_study/r10-80_s0.02, model.backbone.grid_adapter.method=G-D0]}

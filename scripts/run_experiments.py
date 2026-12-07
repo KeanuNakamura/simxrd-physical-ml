@@ -54,7 +54,10 @@ def expand(matrix: dict) -> list[dict]:
 def command(run: dict, matrix: dict, out_dir: Path) -> list[str]:
     py = sys.executable
     if run.get("kind", "train") == "baselines":
-        cmd = [py, str(ROOT / "scripts" / "run_baselines.py"), "--data", str(run["data"]), "--out",
+        data = os.path.expandvars(str(run["data"]))
+        if "${" in data or data.startswith("$"):
+            raise SystemExit(f"run {run['name']}: unresolved environment variable in data path {run['data']}")
+        cmd = [py, str(ROOT / "scripts" / "run_baselines.py"), "--data", data, "--out",
                str(out_dir / run["name"])] + [str(a) for a in run.get("args", [])]
         return cmd
     base = run.get("base", matrix["base"])

@@ -104,3 +104,14 @@ def test_pretraining_overlap(tmp_path):
     ov = pretraining_overlap(st, tmp_path)
     assert ov["mpfull_split"].tolist() == ["train", "test", "none", "train"]
     assert ov["mp20_split"].tolist() == ["none"] * 4
+
+
+def test_block_shuffle_sampler_is_permutation():
+    from simxrd_ml.data.paired import BlockShuffleSampler
+
+    g = torch.Generator().manual_seed(0)
+    idx = list(BlockShuffleSampler(103, 10, g))
+    assert sorted(idx) == list(range(103))
+    # each block is emitted contiguously: the block id changes exactly n_blocks - 1 times
+    blocks = [i // 10 for i in idx]
+    assert sum(a != b for a, b in zip(blocks, blocks[1:])) == 10

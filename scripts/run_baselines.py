@@ -14,7 +14,9 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+# Replace the scripts/ directory on sys.path with src/: scripts/profile.py would otherwise shadow the stdlib
+# ``profile`` module (imported lazily by torch via cProfile).
+sys.path[0] = str(Path(__file__).resolve().parents[1] / "src")
 
 from simxrd_ml.evaluation.baselines import run_physics_baselines  # noqa: E402
 from simxrd_ml.evaluation.metrics import evaluate_predictions  # noqa: E402

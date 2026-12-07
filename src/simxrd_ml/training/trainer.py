@@ -131,6 +131,8 @@ def peak_memory_mb(device: torch.device) -> float:
 def predict(model, ds, device, batch_size: int, autocast_dtype=None, phys=None) -> pd.DataFrame:
     model.eval()
     targets = model.targets
+    if len(ds) == 0:
+        raise ValueError(f"Cannot predict on an empty split ({getattr(ds, 'split', '?')})")
     loader = make_loader(ds, batch_size, shuffle=False)
     preds, vars_, idxs = [], [], []
     for b in loader:
@@ -211,7 +213,8 @@ def run_training(cfg: dict, resume: bool = False) -> Path:
     epochs = int(tcfg.get("epochs", 10))
     nw = int(tcfg.get("num_workers", 0))
     train_loader = make_loader(splits["train"], bs, shuffle=True, seed=seed, num_workers=nw,
-                               drop_last=len(splits["train"]) > bs, pin_memory=device.type == "cuda")
+                               drop_last=len(splits["train"]) > bs, pin_memory=device.type == "cuda",
+                               shuffle_block=int(tcfg.get("shuffle_block", 1)))
     steps_per_epoch = max(1, len(train_loader) // accum)
     max_steps = tcfg.get("max_steps")
     total_steps = steps_per_epoch * epochs if not max_steps else int(max_steps)
@@ -249,7 +252,13 @@ def run_training(cfg: dict, resume: bool = False) -> Path:
     print(f"[{run_dir.name}] model={mcfg['name']} params={params} device={device} amp={amp} "
           f"train={len(splits['train'])} val={len(splits['val'])} cache={'on' if use_cache else 'off'}", flush=True)
 
+    stop_after = rcfg.get("stop_after_epochs")  # wall-time budgeting: stop this invocation, resume later
+    epochs_this_call = 0
     while state["epoch"] < epochs and (not max_steps or state["step"] < total_steps):
+        if stop_after is not None and epochs_this_call >= int(stop_after):
+            print(f"  stopping after {epochs_this_call} epoch(s) this invocation (run.stop_after_epochs); "
+                  "continue with --resume")
+            return run_dir
         model.train()
         t0 = time.time()
         tot, n = 0.0, 0
@@ -283,6 +292,7 @@ def run_training(cfg: dict, resume: bool = False) -> Path:
         vm = evaluate_predictions(val_df, t, n_boot=0)["overall"] if len(val_df) else {}
         val_score = vm.get("mae", math.inf) if sel_metric == "val_mae" else vm.get("rmse", math.inf)
         state["epoch"] += 1
+        epochs_this_call += 1
         rec = {"epoch": state["epoch"], "step": state["step"], "train_loss": tot / max(n, 1),
                "val_mae": vm.get("mae"), "val_rmse": vm.get("rmse"), "val_r2": vm.get("r2"),
                "lr": [gp["lr"] for gp in opt.param_groups], "epoch_seconds": time.time() - t0,

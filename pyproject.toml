@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "Physical parameter estimation from paired ideal/perturbed powder XRD using pretrained XRD transformers."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
 # torch is intentionally NOT pinned to a build: install the CUDA/CPU/MPS build that matches the
 # machine first (see docs/DGX_SETUP.md), then `pip install -e .`.
 dependencies = [

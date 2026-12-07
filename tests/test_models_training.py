@@ -113,8 +113,9 @@ def test_cache_equivalence_resume_and_gating(fixture_dataset, tmp_path):
     assert np.isclose(h_nc["val"]["strain_rms"]["overall"]["mae"], h_c["val"]["strain_rms"]["overall"]["mae"], rtol=1e-3)
     # test split untouched unless explicitly requested
     assert not (r_c / "predictions_test.csv").exists() and h_c["test_evaluated"] is False
-    # resume: 1 epoch + resume to 2 == 2 epochs straight
-    run_training(_cfg(fixture_dataset, tmp_path, "resume", True, epochs=1))
+    # resume: interrupt after 1 of 2 epochs (same schedule), resume -> identical to 2 epochs straight
+    r_int = run_training(_cfg(fixture_dataset, tmp_path, "resume", True, epochs=2, stop_after_epochs=1))
+    assert not (r_int / "results.json").exists() and (r_int / "checkpoint_last.pt").exists()
     r_res = run_training(_cfg(fixture_dataset, tmp_path, "resume", True, epochs=2), resume=True)
     a = json.load(open(r_res / "results.json"))["val"]["strain_rms"]["overall"]["mae"]
     assert np.isclose(a, h_c["val"]["strain_rms"]["overall"]["mae"], rtol=1e-5)
