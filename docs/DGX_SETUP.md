@@ -75,7 +75,7 @@ python scripts/profile.py --device cuda --precision bf16 fp32 \
 # 1) physical baselines + layer-wise analysis (decides the token layer)
 python scripts/run_experiments.py --matrix configs/experiments/matrix_production_v1.yaml --group g1
 python scripts/analyze_layers.py --data "$SIMXRD_PRODUCTION_V1_ROOT" --out outputs/prod_v1/layerwise \
-    --backbones pretrained:G-B random:G-B pretrained:G-A pretrained:G-C pretrained:G-D pretrained:G-D0 \
+    --backbones pretrained:G-B random:G-B pretrained:G-A pretrained:G-C:0.5 pretrained:G-D:nonoverlap pretrained:G-D0 \
     --max-pairs 3000 --device cuda
 # 2) grid adaptation, then the remaining groups (3 seeds each; resumable, failures do not stop the matrix)
 python scripts/run_experiments.py --matrix configs/experiments/matrix_production_v1.yaml --group grid
