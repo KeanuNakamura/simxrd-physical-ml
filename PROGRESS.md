@@ -62,8 +62,9 @@ Legend: `[x]` done and tested · `[~]` partially done · `[ ]` pending · `[!]` 
 ### M8 Experiments (CPU smoke only; synthetic data)
 - [x] Physical baselines on the production-like synthetic grid.
 - [x] Layer-wise sensitivity + per-layer probes (pretrained vs random; G-A, G-B, G-D0).
-- [~] Smoke matrix `configs/experiments/matrix_cpu_smoke.yaml` (grid, init, arch, gridtok groups); see
-      `docs/PRELIMINARY_RESULTS.md` for what has run.
+- [x] Smoke matrix `configs/experiments/matrix_cpu_smoke.yaml`: all 24 runs finished (baselines, grid,
+      init, arch, gridtok groups); results and interpretation in `docs/PRELIMINARY_RESULTS.md`.
+- [x] Extra layer probes for G-C (0.5) and G-D non-overlap (`outputs/smoke/layerwise_extra/`).
 - [ ] Four-grid study at scale (DGX).
 
 ### M9 DGX deployment
@@ -80,7 +81,8 @@ Legend: `[x]` done and tested · `[~]` partially done · `[ ]` pending · `[!]` 
 |---|---|---|
 | 2026-12-07 | Default token readout for paired models: **block 9** (D1/D2) | validation linear probes on synthetic data: block 3–10 R² ≈ 0.93–0.95 vs pooled 0.18 (`outputs/smoke/layerwise/summary.csv`). Re-check on Production DB v1 |
 | 2026-12-07 | Pooled-only model A is a reference, not a candidate | A ≈ train-mean predictor on the smoke set for every grid method |
-| 2026-12-07 | Grid method default for production configs: **G-B** (no fill values; exact physical tokens). Pending the GRID group on v1 | equivalences proven; smoke comparisons inconclusive at this scale |
+| 2026-12-07 | Grid method default for production configs: **G-B** (no fill values; exact physical tokens). Pending the GRID group on v1 | equivalences proven; with D1 at block 9 all grid methods incl. the G-D0 control are within ±0.00002 MAE, every paired CI spans 0 (synthetic) |
+| 2026-12-07 | Keep model G (raw windows) and ridge_physics as mandatory references in every v1 comparison | synthetic: G vs D1-block9 inconclusive (+0.000150 [−0.000035, +0.000353]); ridge beats every learned model |
 
 ## Test-split evaluations performed
 

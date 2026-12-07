@@ -96,36 +96,41 @@ first layer is trained (4 epochs).
 | grid_GB_A_frozen | G-B observed-range tokens | 0.002540 | [0.002260, 0.002896] | −0.271 |
 | grid_GD0_A_frozen | G-D0 naive (negative control) | 0.002642 | [0.002480, 0.002839] | −0.290 |
 | grid_GD_A_adapter | G-D folded adapter, trained | 0.002660 | [0.002359, 0.003029] | −0.348 |
-<!-- PENDING_GRID -->
+| grid_GDno_A_adapter | G-D non-overlapping, trained | 0.002614 | [0.002303, 0.002954] | −0.316 |
+| grid_GD_A_random_adapter | G-D, random-init native layer, trained | 0.002267 | [0.002010, 0.002528] | 0.121 |
 
-**Model A is no better than predicting the training mean (0.002642) with any grid method.** The grid
-methods therefore cannot be ranked with a pooled readout. The bottleneck is the pooled embedding, not the
-grid (§7).
+**With any grid method, model A is at best marginally better than predicting the training mean
+(0.002642): the best R² is 0.12.** The grid methods therefore cannot be ranked with a pooled readout. The bottleneck
+is the pooled embedding, not the grid (§7).
 
-## 6. Paired architectures (validation, G-B, frozen encoder)
+## 6. Paired architectures (validation; G-B and a frozen encoder wherever an encoder is used)
 
 `outputs/smoke/arch_*`, `init_*`. "Block 12" is each model's default token layer (the last block).
 
 | run | readout | val MAE | 95 % CI | R² | Δ vs ridge_physics [95 % CI] |
 |---|---|---:|---|---:|---|
+| arch_F_hybrid | F, physics features + pooled branch | **0.000479** | [0.000382, 0.000636] | 0.953 | +0.000099 [+0.000013, +0.000220] |
 | arch_D1_block9_frozen | D1 tokens, block 9 | **0.000482** | [0.000420, 0.000541] | 0.947 | +0.000102 [+0.000010, +0.000172] |
 | arch_E_frozen | E, several depths | 0.000543 | [0.000411, 0.000737] | 0.930 | +0.000163 [+0.000044, +0.000318] |
 | arch_D1_frozen | D1 tokens, block 12 | 0.000628 | [0.000519, 0.000761] | 0.917 | +0.000248 [+0.000097, +0.000386] |
+| arch_G_rawwindow | G, raw windows, **no pretrained encoder** | 0.000632 | [0.000453, 0.000840] | 0.899 | +0.000252 [+0.000065, +0.000454] |
 | init_GB_D1_random | D1, **random-init** encoder, block 12 | 0.000766 | [0.000636, 0.000876] | 0.862 | +0.000386 [+0.000283, +0.000488] |
 | arch_D2_block9_frozen | D2 banded cross-attn, block 9 | 0.000775 | [0.000591, 0.000985] | 0.874 | +0.000395 [+0.000204, +0.000583] |
 | arch_D2_frozen | D2, block 12 | 0.001135 | [0.001023, 0.001251] | 0.723 | +0.000755 [+0.000628, +0.000866] |
 | arch_A_diffonly_frozen | A, pooled, ops `[diff, absdiff]` | 0.001622 | [0.001309, 0.001998] | 0.494 | +0.001242 [+0.000865, +0.001628] |
 | arch_C_frozen | C, bispectrum coefficients | 0.002400 | [0.002199, 0.002600] | 0.075 | +0.002020 [+0.001833, +0.002197] |
 | grid_GB_A_frozen | A, pooled, default ops | 0.002540 | [0.002260, 0.002896] | −0.271 | +0.002160 [+0.001874, +0.002462] |
-<!-- PENDING_ARCH -->
+| init_GB_A_random | A, pooled, **random-init** encoder | 0.002539 | [0.002395, 0.002714] | −0.038 | +0.002159 [+0.001986, +0.002372] |
 
 Paired differences against `arch_D1_block9_frozen` are in `outputs/smoke/summary/paired_vs_arch_D1_block9_frozen.csv`:
 
 * D1 at block 9 beats D1 at block 12 by 0.000146 [0.000032, 0.000281], D2 at block 9, the random-init D1,
   and every pooled model.
-* Its difference from E is inconclusive: 0.000061 [−0.000056, 0.000238].
-* ridge_physics is better than D1 at block 9 by 0.000102 [0.000010, 0.000172]. **No learned model beats
-  the best label-free physical baseline on this clean synthetic set.**
+* Its differences from E (+0.000061 [−0.000056, +0.000238]), from F (−0.000003 [−0.000109, +0.000147])
+  and from the raw-window model G (+0.000150 [−0.000035, +0.000353]) are inconclusive.
+* ridge_physics is better than D1 at block 9 by 0.000102 [0.000010, 0.000172], and better than F by
+  0.000099 [0.000013, 0.000220]. **No learned model beats the best label-free physical baseline on this
+  clean synthetic set.**
 
 ## 7. Token readout for each grid method (validation, D1 at block 9, frozen)
 
@@ -138,7 +143,7 @@ Paired differences against `arch_D1_block9_frozen` are in `outputs/smoke/summary
 | gridtok_GC_D1 | G-C (min coverage 0.5) | 280 valid of 339 | 0.000484 | [0.000420, 0.000537] | 0.948 | +0.000002 [−0.000019, +0.000025] |
 | gridtok_GDno_D1 | G-D non-overlapping native windows | 139 | 0.000494 | [0.000461, 0.000535] | 0.945 | +0.000012 [−0.000028, +0.000057] |
 | gridtok_GA_D1 | G-A full-grid fill | 339 | 0.000499 | [0.000434, 0.000558] | 0.943 | +0.000017 [−0.000019, +0.000058] |
-| gridtok_GB_D1_random | G-B, **random-init** encoder | 278 | 0.000777 | [0.000646, 0.000911] | 0.848 | PAIRED_RANDOM |
+| gridtok_GB_D1_random | G-B, **random-init** encoder | 278 | 0.000777 | [0.000646, 0.000911] | 0.848 | +0.000295 [+0.000157, +0.000433] |
 
 **All differences between grid methods are inconclusive.** The G-D0 negative control, whose physical
 receptive field is twice what the tokenizer was pretrained on, is *not* worse on this data. Section 8
@@ -169,7 +174,20 @@ validation.
 | pooled | 0.001910 (0.18) | 0.002368 (−0.60) | 0.001733 (0.39) | 0.001063 (0.71) |
 
 Each cell gives val MAE, with R² in parentheses. Probes on the full grid of layers are in the CSV.
-<!-- PENDING_LAYERWISE -->
+
+Two more adapters (`outputs/smoke/layerwise_extra/summary.csv`, same protocol):
+
+| layer | pretrained G-C (min coverage 0.5) | pretrained G-D non-overlap (139 tokens) |
+|---|---:|---:|
+| tokenizer | 0.000763 (0.86) | 0.000764 (0.86) |
+| block 3 | 0.000511 (0.94) | 0.000560 (0.92) |
+| block 5 | 0.000487 (0.95) | **0.000517 (0.94)** |
+| block 9 | **0.000481 (0.94)** | 0.000552 (0.92) |
+| block 12 | 0.000700 (0.89) | 0.000692 (0.88) |
+| pooled | 0.001857 (0.27) | 0.001935 (0.15) |
+
+With half the tokens, G-D non-overlap peaks earlier (block 5) and slightly lower than G-B, but the trained
+D1 readout on it (§7) is indistinguishable from G-B.
 
 Sensitivity metrics from the same file:
 
@@ -206,10 +224,16 @@ about GB10 throughput**, which `scripts/profile.py` must measure on the DGX (`DG
    (0.71) because they stay close to the input. The likely explanation is that the pretrained model
    learned lattice invariants at about 6 % MAPE, and pooling discards sub-percent peak shifts. This is
    consistent with the paper's accuracy, but it is not proven.
-2. **Token readout works, and pretraining helps there.** Mid-depth tokens (blocks 3–10) reach R² 0.93–0.96
-   in linear probes, compared with about 0.75 for random-init tokens and 0.71 for raw windows. The trained
+2. **Token readout works. Pretraining helps relative to a random encoder; against a small trained
+   raw-window model the evidence is weak.** Mid-depth tokens (blocks 3–10) reach R² 0.93–0.96 in linear
+   probes, compared with about 0.75 for random-init tokens and 0.71 for raw windows. The trained
    D1 readout at block 9 reaches val MAE 0.000482 (R² 0.947), compared with 0.000777 (R² 0.848) for the
-   same model and layer on a random-init encoder.
+   same model and layer on a random-init encoder (paired difference +0.000295 [+0.000157, +0.000433]).
+   However, model G, which trains a small network on the raw windows with no pretrained encoder, reaches
+   0.000632. Its difference from D1 at block 9 (+0.000150 [−0.000035, +0.000353]) is not resolved with 8
+   validation structures. Whether pretraining is worth its cost is therefore an open question for
+   Production DB v1, which has 33× more training structures (800 vs 24). The G2 group (pretrained vs
+   random encoder vs model G) and G4 (fine-tuning depth) answer it.
 3. **Structure-identity shortcut.** Model A with only difference features `[z1−z0, |z1−z0|]` (0.001622)
    beats model A with the default `[z0, z1, z1−z0, z0·z1]` (0.002540). With 24 training structures,
    absolute embeddings let the head memorise structures rather than strain. Production DB v1 has 800
@@ -217,7 +241,9 @@ about GB10 throughput**, which `scripts/profile.py` must measure on the DGX (`DG
 4. **Physics is a strong baseline on clean data.** Ridge on 23 label-free Bragg and peak features is the
    best method here. The advantage of the learned models should be judged on Production data, where noise,
    peak overlap and profile differences are expected to hurt peak matching more than learned features.
-   F (physics + backbone hybrid) is the experiment that tests whether the two are complementary.
+   F, which combines the physics features with a pooled backbone branch, reaches 0.000479. This is the
+   best learned model, level with D1 at block 9, but still behind ridge (+0.000099 [+0.000013, +0.000220]).
+   An F variant on block-9 tokens instead of the pooled branch is the natural next step.
 5. **Grid method.** No difference is detectable at this scale, and the negative control is not worse. The
    default stays G-B for exactness, pending the GRID group on v1 with 3 seeds (`PROGRESS.md`, decisions).
 
