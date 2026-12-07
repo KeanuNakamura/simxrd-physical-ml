@@ -1,0 +1,15 @@
+{
+  "model_name": "StrainCNNModelC",
+  "input_channels": 2,
+  "input_points": 3500,
+  "target": "strain_rms",
+  "target_scale": 100.0,
+  "seed": 20261102,
+  "batch_size": 32,
+  "learning_rate": 0.0001,
+  "max_epochs": 10,
+  "patience": 4,
+  "train_samples": 24000,
+  "val_samples": 3000,
+  "parameters": 537553
+}
