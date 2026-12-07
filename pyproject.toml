@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simxrd-ml"
+version = "0.1.0"
+description = "Physical parameter estimation from paired ideal/perturbed powder XRD using pretrained XRD transformers."
+readme = "README.md"
+requires-python = ">=3.10"
+# torch is intentionally NOT pinned to a build: install the CUDA/CPU/MPS build that matches the
+# machine first (see docs/DGX_SETUP.md), then `pip install -e .`.
+dependencies = [
+    "torch>=2.4",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+# Synthetic diffraction simulation (pymatgen XRDCalculator) and structure handling.
+sim = ["pymatgen>=2024.1.1"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "pretrained: requires downloaded pretrained checkpoints (scripts/fetch_pretrained.py)",
+    "upstream: requires the pinned upstream source (scripts/fetch_pretrained.py --upstream-only)",
+    "cuda: requires a CUDA GPU",
+    "slow: slower integration tests",
+    "sim: requires pymatgen",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["references", "third_party"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B905"]

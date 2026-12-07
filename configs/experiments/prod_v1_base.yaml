@@ -1,0 +1,10 @@
+# Base config for Production DB v1 experiments on the DGX. Data root from $SIMXRD_PRODUCTION_V1_ROOT
+# (the folder holding the 7 files, or its parent containing merged/).
+defaults: [data/production_v1.yaml, training/dgx.yaml]
+model:
+  name: D1
+  layer: block9
+  backbone: {variant: mpfull_aug_bispec, init: pretrained, grid_adapter: {method: G-B}, trainability: {preset: frozen}}
+run:
+  name: prod_v1_base
+  output_dir: outputs/prod_v1

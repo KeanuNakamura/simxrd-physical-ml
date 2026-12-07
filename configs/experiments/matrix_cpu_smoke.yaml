@@ -1,0 +1,55 @@
+# CPU smoke matrix on the synthetic grid-study dataset at the Production-DB-like grid (10-79.98 deg, 0.02 deg).
+# 24/8/8 train/val/test structures, 41 patterns each: small. Results are pipeline checks and rough
+# signals, NOT evidence about Production DB v1. Test split is never evaluated here.
+#
+#   python scripts/run_experiments.py --matrix configs/experiments/matrix_cpu_smoke.yaml
+base: configs/experiments/smoke_cpu.yaml
+output_dir: outputs/smoke
+seeds: [0]
+common:
+  - run.n_boot=500
+  - training.epochs=30
+  - training.early_stopping.patience=8
+runs:
+  # ---- physical baselines (fit on train, alpha on val)
+  - {name: baselines, kind: baselines, group: baselines, data: data/grid_study/r10-80_s0.02, args: [--n-boot, 500]}
+
+  # ---- grid adaptation, frozen encoder, model A (pooled fusion), identical head and budget
+  - {name: grid_GA_A_frozen, group: grid, overrides: [model.backbone.grid_adapter.method=G-A]}
+  - {name: grid_GB_A_frozen, group: grid, overrides: [model.backbone.grid_adapter.method=G-B]}
+  - {name: grid_GC_A_frozen, group: grid, overrides: ["model.backbone.grid_adapter={method: G-C, min_coverage: 0.5}"]}
+  - {name: grid_GD0_A_frozen, group: grid, overrides: [model.backbone.grid_adapter.method=G-D0]}
+  # G-D adapter-only fine-tuning (encoder frozen, folded native first layer trainable). No cache possible,
+  # so the epoch budget is reduced; compare against grid_GB_A_frozen at matched epochs via history.csv.
+  - {name: grid_GD_A_adapter, group: grid, overrides: [model.backbone.grid_adapter.method=G-D,
+      model.backbone.adapter_trainable=true, training.epochs=4, training.early_stopping.patience=4]}
+  - {name: grid_GDno_A_adapter, group: grid, overrides: ["model.backbone.grid_adapter={method: G-D, native_stride: nonoverlap}",
+      model.backbone.adapter_trainable=true, training.epochs=4, training.early_stopping.patience=4]}
+  - {name: grid_GD_A_random_adapter, group: grid, overrides: ["model.backbone.grid_adapter={method: G-D, native_init: random}",
+      model.backbone.adapter_trainable=true, training.epochs=4, training.early_stopping.patience=4]}
+
+  # ---- pretrained vs random initialisation (identical architecture, frozen)
+  - {name: init_GB_A_random, group: init, overrides: [model.backbone.grid_adapter.method=G-B, model.backbone.init=random]}
+  - {name: init_GB_D1_random, group: init, overrides: [model.name=D1, model.backbone.init=random]}
+
+  # ---- architectures on frozen G-B features
+  # A with change-only inputs (no reference/perturbed embeddings -> cannot key on structure identity)
+  - {name: arch_A_diffonly_frozen, group: arch, overrides: ["model.ops=[diff, absdiff]"]}
+  - {name: arch_D1_frozen, group: arch, overrides: [model.name=D1]}
+  - {name: arch_D2_frozen, group: arch, overrides: [model.name=D2]}
+  # token layer chosen from the validation linear-probe analysis (scripts/analyze_layers.py): block9
+  - {name: arch_D1_block9_frozen, group: arch, overrides: [model.name=D1, model.layer=block9]}
+  - {name: arch_D2_block9_frozen, group: arch, overrides: [model.name=D2, model.layer=block9]}
+  - {name: arch_E_frozen, group: arch, overrides: [model.name=E]}
+  - {name: arch_C_frozen, group: arch, overrides: [model.name=C]}
+  - {name: arch_G_rawwindow, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false]}
+  - {name: arch_F_hybrid, group: arch, overrides: [model.name=F]}
+
+  # ---- grid adaptation with a token-level readout (D1 on block9; the pooled readout of A is weak, see
+  #      docs/PRELIMINARY_RESULTS.md). Frozen encoder, cached features, identical head and budget.
+  #      G-B reference = arch_D1_block9_frozen.
+  - {name: gridtok_GA_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, model.backbone.grid_adapter.method=G-A]}
+  - {name: gridtok_GC_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, "model.backbone.grid_adapter={method: G-C, min_coverage: 0.5}"]}
+  - {name: gridtok_GD0_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, model.backbone.grid_adapter.method=G-D0]}
+  - {name: gridtok_GDno_D1, group: gridtok, overrides: [model.name=D1, model.layer=block9, "model.backbone.grid_adapter={method: G-D, native_stride: nonoverlap}"]}
+  - {name: gridtok_GB_D1_random, group: gridtok, overrides: [model.name=D1, model.layer=block9, model.backbone.init=random]}

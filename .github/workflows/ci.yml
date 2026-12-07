@@ -1,0 +1,29 @@
+name: ci
+# CPU-only. Never downloads checkpoints or datasets: tests marked `pretrained` / `cuda` are skipped.
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install (CPU torch)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src scripts tests
+      - name: Fetch pinned upstream source (no weights)
+        run: python scripts/fetch_pretrained.py --upstream-only
+      - name: Tests
+        run: python -m pytest -q -m "not pretrained and not cuda" -p no:cacheprovider
