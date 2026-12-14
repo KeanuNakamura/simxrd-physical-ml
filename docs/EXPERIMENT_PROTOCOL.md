@@ -113,7 +113,37 @@ python scripts/run_baselines.py --data "$SIMXRD_PRODUCTION_V1_ROOT" --out output
 
 Report all finalists, including those that lose, with paired structure-bootstrap differences.
 
-## 7. What CPU smoke runs can and cannot show
+## 7. Cross-validation, augmentation and robustness evaluation
+
+* **Structure-level cross-validation**: `data.cv: {folds: K, fold: i, seed: s}` re-partitions the *train + val*
+  structures into K folds (`cv_fold_structures`); fold i is the validation set. Test structures can never enter
+  (`PairedSplit` raises if `test` is a source of a non-test split). Use it to confirm rankings that were found on the
+  single validation split, which is reused by every experiment.
+* **Data-efficiency curves**: `data.train_structure_fraction` (and `--train-structure-fraction` in
+  `scripts/train_collab_cnn.py`, which selects the identical structure subset).
+* **Training-time augmentation**: `training.augment` is a list of corruption specs
+  `{kind, level (scalar or [lo, hi]), signed, prob}` from `simxrd_ml.data.corruptions`, applied on the device to each
+  training batch only (never to validation); it cannot be combined with the feature cache. Reference side:
+  `ref_drop`, `ref_intensity`, `ref_jitter`, `ref_scale` (lattice mis-scale), `ref_extra`, `ref_swap`. Measured side:
+  `noise`, `poisson`, `background`, `zero_shift`, `broaden`, `impurity`.
+* **Robustness evaluation**: `scripts/robustness_eval.py` evaluates trained runs (and collaborator-format
+  checkpoints) on the validation split with one corruption at a time and writes `robustness.csv` / `.md` with one
+  row per model, target and severity. Labels are unchanged; the test split is never read.
+
+* **Symmetry-aware training and evaluation**: for axis-labelled targets set `data.reflections.symmetry_orbit=true`
+  and `training.loss_symmetry=orbit_min`. Metrics are then errors to the nearest symmetry-equivalent label; say so
+  wherever they are reported, and compare models only on the same structure subset.
+* **Physics baseline**: `scripts/physics_lattice_refine.py` (validation or train only; instrument profile calibrated
+  on unstrained training patterns). **Geometric audit**: `scripts/v2_identifiability_audit.py`.
+
+* **Propose-then-refine**: `scripts/physics_lattice_refine.py --init-predictions <predictions_val.csv> [more.csv]
+  [--random-starts N] [--escalate wide|full]` refines locally around a model's estimate; `scripts/cell_refine6.py`
+  does the same for the six lattice-parameter ratios with optional `--known` ratios held fixed;
+  `scripts/seeded_failure_analysis.py` classifies failures; `scripts/propose_refine_bench.py` compares proposal,
+  seeded and full refinement under the measured-side corruptions with timing and peak GPU memory. All refuse or
+  never read the test split. Quote timings only from runs on an idle GPU.
+
+## 8. What CPU smoke runs can and cannot show
 
 The development environment has no GPU and no Production arrays. CPU runs use the small synthetic
 grid-study data (24/8/8 structures). They verify that the pipeline works end to end and give rough signals.

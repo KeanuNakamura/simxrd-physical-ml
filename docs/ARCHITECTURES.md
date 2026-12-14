@@ -128,8 +128,14 @@ probabilistic). Ideal and perturbed patterns share the encoder, run as one conca
 | **E** | `multilevel` | D1-style comparisons at several depths with softmax layer weights | 280 584 | reports the learned layer weights |
 | **F** | `physics_hybrid` | label-free physics features (Bragg-warp scan, peak matching, …) ± a learned pooled branch | 167 426 (19 713 without backbone) | `use_backbone: false` gives a pure physics MLP |
 | **G** | `raw_window` | same physical windows, raw intensities, small trained window MLP + convs | 81 219 | no pretraining: isolates the value of pretrained features |
+| **H** | `peak_token` | one token per reference reflection: the measured pattern is resampled around each reflection (default in apparent-strain coordinates `2θ_k − 2e·tanθ_k`, `e ∈ ±strain_max`, `strain_points` samples), plus a blurred reference window and per-reflection scalars (intensity, tan θ, angle features) → token MLP → transformer over reflections (padding-masked) → attention pooling | 417 411 | no pretraining; reflections are the `max_peaks` strongest reference bins (`peak_source: topk`) or local maxima (`nms`, for broadened references); `coord: two_theta`, `use_ideal_window`, `use_scalars`, `attn_layers` are ablation switches |
 | | `paired_cnn` | independent 2-channel 1D CNN with a difference channel | 164 993 | **not** the collaborator's Model C |
 | | `collab_cnn` | the collaborator's **exact** Model A / Model C classes, imported unmodified from `references/model_c/` | 537 441 / 537 553 | strict checkpoint loading. Without the collaborator's checkpoint this is a freshly initialised network and its results are **not** Model C's |
+
+G ablation switches (defaults reproduce the original model bit-for-bit): `inputs` (which of ideal / perturbed /
+difference the window MLP sees), `norm`, `use_pos`, `pool`, `conv_layers` / `conv_kernel` / `conv_dilations`,
+`attn_layers` / `attn_heads`, `ideal_blur_deg`, and `axis: log_sin` (resample both patterns onto a uniform ln sin θ
+axis, where an isotropic strain is a translation).
 
 Heads (`models/heads.py`): `OutputHead` gives softplus outputs for nonnegative targets and linear outputs
 for signed ones. With `probabilistic: true` it adds a softplus variance (+ min_var) trained with Gaussian
@@ -145,3 +151,15 @@ large, and without this softplus heads saturated in D1/E during development.
 pretrained groups 1e-5), with warmup + cosine decay, gradient clipping and accumulation. Presets: `frozen`
 (cache possible), `pool` (pooling only), `last2` / `last4` (top blocks + pooling), `full` (everything that
 is active). Optional dropout override and gradient checkpointing for full fine-tuning.
+
+## Indexed-reflection variant of H (session 5)
+
+`model.peak_source=reflections` replaces H's stick-pattern tokens by the reference crystal's reflections expanded to
+symmetry members (one token per member, at most `data.reflections.max_reflections`, default 192). Each token gets
+the same strain-coordinate windows as H plus the sensitivity ∂ε_hkl/∂(ln a, ln b, ln c, α, β, γ) of its plane spacing
+to the cell parameters (`model.use_sensitivity`, default on), computed from the reference structure. This requires
+`data.reflections.structures` (reference structures in the dataset's cell setting; see `docs/DATA_FORMAT.md`).
+`model.readout=lsq` adds a Bragg least-squares readout: every token proposes a plane strain and a confidence, the
+cell strains solve the weighted least-squares problem against the sensitivities, and the pooled head adds a
+zero-initialised correction. The reference structure is a model input in this variant; the deformed lattice never is.
+Results: `docs/PRODUCTION_V1_RESULTS.md` §5, `docs/V2_READINESS.md`.

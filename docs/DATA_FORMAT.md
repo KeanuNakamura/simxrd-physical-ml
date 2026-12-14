@@ -90,12 +90,31 @@ is written in **physical units**.
 
 * `strain_a/b/c = |a1|/|a0| − 1` (lattice-axis length strains), `strain_rms = sqrt(mean(strain_a², strain_b², strain_c²))`.
   This is a scalar summary of anisotropic *cell* deformation, **not** microstrain or peak broadening.
+* `strain_mean = mean(strain_a, strain_b, strain_c)` (signed, isotropic part) and `strain_dev` = population standard
+  deviation of the three (anisotropic part) are derived when the frames are loaded, so that
+  `strain_rms² = strain_mean² + strain_dev²`. A reference whose lattice is mis-scaled changes `strain_mean` but not
+  `strain_dev`.
 * `hydrostatic_strain = (V1/V0)^(1/3) − 1`.
 * `gl_xx … gl_xy`: Green–Lagrange tensor `E = (FᵀF − I)/2` with `L1 = L0 Fᵀ`, expressed in a canonical
   (QR) lattice frame so that it does not depend on how the cell is oriented in Cartesian space. Suitable
   for the future 6-component tensor target.
 * Production DB v1 changes only axis lengths (cell angles unchanged, shear = 0), so `strain_a/b/c` fully
   describe its deformation.
+
+* `strain_min / strain_mid / strain_max`: the three axis strains sorted, independent of axis labelling.
+  `hydrostatic_strain` is derived as ∛Π(1 + ε_i) − 1 when the column is absent and the cell angles are unchanged.
+
+**Indexed reference reflections (optional).** `data.reflections: {structures: <json.gz of pymatgen structures keyed by
+structure_index>, max_reflections: 192, symmetry_orbit: true}` adds per-sample `refl_tt`, `refl_weight`, `refl_sens`,
+`refl_mask` (reference reflections, their sensitivities to the cell parameters) and, with `symmetry_orbit`,
+`target_orbit`: every symmetry-equivalent label vector (`simxrd_ml.physics.reflections`). A structure is used only
+if spglib's refined cell reproduces the dataset's `lattice_before` metric to 1e-3; the others are dropped from
+every split of that run (v1: 746 of 900 non-test structures kept). Prediction files then hold the nearest
+equivalent label in `<target>_true` and the stored label in `<target>_label`.
+
+**Reference channel.** `data.reference: ideal` (default) feeds the stored ideal stick pattern as the reference.
+`data.reference: zero_strain` feeds the zero-strain *perturbed* pattern of the same structure instead (a stand-in for
+a measured unstrained reference; the label is unchanged).
 
 ## 5. Production DB v1 (verified from the shipped metadata; arrays not available in the dev environment)
 
@@ -110,14 +129,46 @@ is written in **physical units**.
 
 Validation profile: `--profile production_v1` additionally checks the exact counts and shapes above.
 
-## 6. Production DB v2 (in generation since 2026-12-02)
+## 6. Production DB v2 (representative subset received 2026-12-15)
 
-Announced as ~4.46 M perturbed patterns on the **same fixed grid** (10–80°, 0.02°, 3500 points), ~580 GB,
-~15 days of generation. The grid is fixed: adapting the model to the data is this project's job
-(`docs/ARCHITECTURES.md` §2). The format and file split of v2 are not yet known. If v2 ships as the same
-7 files, everything here works unchanged with lazy mmap access. If v2 is sharded, see
-`docs/SCALABILITY.md` §3 for the planned shard reader. Run `validate_dataset.py` without `--hash` on the
-first transfer (hashing 580 GB takes hours) and with `--quick` for a metadata-only pass.
+Loader: `data/production_v2.py` (`data.root` = the extracted package; the layout is recognised by its files).
+256 structures × 33 perturbed patterns = 8448 samples; grid 10–79.98° in 0.02° steps (3500 points); λ = 1.54184 Å.
+
+```
+arrays/      ideal_xrd.npy (256, 3500)   perturbed_xrd.npy (8448, 3500)   two_theta.npy
+             lattice_before/after.npy (8448, 3, 3)   lattice_ratios.npy (8448, 6)
+metadata/    structures.csv   samples.csv   ...
+structures/  atoms.jsonl      (reference cells and atomic positions, in structures.csv order)
+```
+
+* **Indices**: rows are addressed by `local_structure_index` / `local_sample_index`. The source run's
+  `structure_index` / `xrd_row` are kept as `source_*`.
+* **Split**: the package has none. `configs/data/production_v2_subset_split.csv` (structure level, stratified by
+  crystal system, made by `scripts/make_v2_split.py`) is required; duplicate and guard groups may not be divided.
+  Structures shared with Production DB v1 keep their v1 role (v1 test structure → test).
+* **Targets**: `strain_a/b/c` = length ratio − 1, `dratio_alpha/beta/gamma` = angle ratio − 1 (the six lattice-parameter
+  ratios of the dataset's author, minus one).
+* **Symmetry**: labels name the axes, the pattern does not. Report errors against the nearest equivalent by the exact
+  symmetry of the reference crystal (`scripts/v2_summarize.py`, `sym`) next to the labelled error.
+
+**Properties of the generated patterns that a user must know:**
+
+1. *The zero shift can be read off the file.* The generator shifts a pattern by whole bins and fills with exact zeros, so the
+   count of zeros at the edges equals the shift. The loader therefore sets 5 bins at both ends to zero for every
+   pattern (`edge_mask_bins`); never train with `edge_mask_bins=0`.
+2. *Holes in some peaks.* For reflections at 2θ = 29.9–30.0° and 39.7–40.4°, floating-point ties in pysimxrd's `map_int`
+   leave single bins unwritten. `simulation/v2_torch.fill_holes` repairs isolated drop-outs.
+3. *Inconsistent peak positions.* pysimxrd's `combined_peak` displaces most peaks by +0.06° 2θ and the rest not at
+   all, depending on the rounding of the local grid length. Within one pattern this acts like a random position
+   error of about 0.02°.
+
+`simulation/v2_torch.py` re-implements the generator on the GPU (validation: `outputs/v2/simulator_validation/report.json`)
+and reproduces these effects; `V2Sampler` draws new patterns from the v2 generation ranges for any crystal.
+
+**Full v2 production** (not received; announced 2026-12-02): ~4.46 M perturbed patterns on the same fixed grid, ~580 GB.
+If it ships in the subset's layout the loader works unchanged with lazy mmap access; if it is sharded, see
+`docs/SCALABILITY.md` §3. Run `validate_dataset.py` without `--hash` on the first transfer (hashing 580 GB takes hours)
+and with `--quick` for a metadata-only pass.
 
 ## 7. Synthetic data (development, tests, controlled grid study)
 
