@@ -1,0 +1,11 @@
+# Base config for the Production DB v2 representative subset (train structures only; validation for selection; the test
+# split is sealed, PROGRESS.md section 6.1).
+defaults: [data/production_v2_subset.yaml, training/dgx.yaml]
+model:
+  name: G
+training:
+  feature_cache: {enabled: false}
+run:
+  name: prod_v2_base
+  output_dir: outputs/v2/subset_only
+  precision: fp32
