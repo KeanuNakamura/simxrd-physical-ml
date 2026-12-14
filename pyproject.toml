@@ -21,7 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Synthetic diffraction simulation (pymatgen XRDCalculator) and structure handling.
-sim = ["pymatgen>=2024.1.1"]
+sim = ["pymatgen>=2024.1.1", "spglib>=2.0"]
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [tool.setuptools.packages.find]
@@ -35,7 +35,7 @@ markers = [
     "upstream: requires the pinned upstream source (scripts/fetch_pretrained.py --upstream-only)",
     "cuda: requires a CUDA GPU",
     "slow: slower integration tests",
-    "sim: requires pymatgen",
+    "sim: requires pymatgen and spglib (the [sim] extra)",
 ]
 
 [tool.ruff]

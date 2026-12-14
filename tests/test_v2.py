@@ -27,6 +27,7 @@ TRICLINIC = (np.array([[4.1, 0, 0], [0.5, 5.2, 0], [-0.4, 0.7, 6.3]]),
 
 @pytest.fixture(scope="module")
 def sim():
+    pytest.importorskip("pymatgen")  # the [sim] extra
     return vt.V2Simulator(vt.CrystalBank([crystal_factors(*c) for c in (ROCKSALT, TRICLINIC)], DEV), 24)
 
 
@@ -193,6 +194,7 @@ def test_nearest_image_uses_the_strain_not_the_angles(sim):
 
 
 def test_alternative_axes_and_solution_probabilities():
+    pytest.importorskip("spglib")  # the [sim] extra
     from simxrd_ml.physics import cell_modes as cm
 
     L0 = np.diag([4.0, 4.0, 6.0]) + np.array([[0, 0, 0], [0, 0, 0], [0, 0, 0.0]])
