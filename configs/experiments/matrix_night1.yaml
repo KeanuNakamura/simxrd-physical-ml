@@ -1,0 +1,50 @@
+# Night 1 (session 4, 2026-12-08/09): why does raw-window G work, and can task-specific models beat it?
+# REAL Production DB v1, validation-only selection, no test evaluation. Budget for G/H runs: 100 epochs, patience 15
+# (same as r3b_G_raw_e100, the reference: val MAE 0.000296 / 0.000290 / 0.000293).
+#   python scripts/run_experiments.py --matrix configs/experiments/matrix_night1.yaml --group abl
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds: [0]
+common: []
+runs:
+  # --- reference (must reproduce r3b_G_raw_e100_s0 exactly: regression check of the refactored G)
+  - {name: n1_G_base, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15]}
+  # --- ablations of G: which ingredient carries the accuracy?
+  - {name: n1_G_pert_only, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, "model.inputs=[pert]"]}
+  - {name: n1_G_no_diff, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, "model.inputs=[ideal, pert]"]}
+  - {name: n1_G_diff_only, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, "model.inputs=[diff]"]}
+  - {name: n1_G_no_norm, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.norm=false]}
+  - {name: n1_G_no_pos, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.use_pos=false]}
+  - {name: n1_G_no_conv, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.conv_layers=0]}
+  - {name: n1_G_meanpool, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.pool=mean]}
+  - {name: n1_G_win025, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.window_deg=0.25, model.stride_deg=0.12]}
+  - {name: n1_G_win1, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.window_deg=1.0, model.stride_deg=0.5]}
+  - {name: n1_G_win2, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.window_deg=2.0, model.stride_deg=1.0]}
+  - {name: n1_G_blur01, group: abl, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.ideal_blur_deg=0.1]}
+  # --- capacity / context / physics-informed axis / loss
+  - {name: n1_G_w128, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.width=128]}
+  - {name: n1_G_w256, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.width=256]}
+  - {name: n1_G_dil4, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.conv_layers=4, "model.conv_dilations=[1, 2, 4, 8]"]}
+  - {name: n1_G_attn2, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.attn_layers=2]}
+  - {name: n1_G_w128_dil4_attn2, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.width=128, model.conv_layers=4, "model.conv_dilations=[1, 2, 4, 8]", model.attn_layers=2]}
+  - {name: n1_G_logsin, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.axis=log_sin]}
+  - {name: n1_G_logsin_nopos, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.axis=log_sin, model.use_pos=false]}
+  - {name: n1_G_l1, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, training.loss=l1]}
+  - {name: n1_G_huber, group: arch, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, training.loss=huber]}
+  # --- H: peak tokens in apparent-strain coordinates
+  - {name: n1_H_base, group: peak, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15]}
+  - {name: n1_H_noattn, group: peak, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.attn_layers=0]}
+  - {name: n1_H_k32, group: peak, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.max_peaks=32]}
+  - {name: n1_H_k128, group: peak, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.max_peaks=128]}
+  - {name: n1_H_noideal, group: peak, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.use_ideal_window=false]}
+  - {name: n1_H_lr3e4, group: peak, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, training.lr.new=3.0e-4]}
+  # --- pretrained diagnosis: does strain-augmented pretraining (aug) remove strain information at depth?
+  #     frozen D1 readout at `local` and `block9` for other checkpoint variants (40-epoch budget as before)
+  - {name: n1_pre_mpfull_cag_bispec_local, group: pre, overrides: [model.backbone.variant=mpfull_cag_bispec, model.layer=local]}
+  - {name: n1_pre_mpfull_cag_bispec_block9, group: pre, overrides: [model.backbone.variant=mpfull_cag_bispec]}
+  - {name: n1_pre_mpfull_aug_direct_local, group: pre, overrides: [model.backbone.variant=mpfull_aug_direct, model.layer=local]}
+  - {name: n1_pre_mpfull_aug_direct_block9, group: pre, overrides: [model.backbone.variant=mpfull_aug_direct]}
+  - {name: n1_pre_mpfull_cag_direct_local, group: pre, overrides: [model.backbone.variant=mpfull_cag_direct, model.layer=local]}
+  - {name: n1_pre_mpfull_cag_direct_block9, group: pre, overrides: [model.backbone.variant=mpfull_cag_direct]}
+  - {name: n1_pre_mp20_aug_bispec_local, group: pre, overrides: [model.backbone.variant=mp20_aug_bispec, model.layer=local]}
+  - {name: n1_pre_mp20_aug_bispec_block9, group: pre, overrides: [model.backbone.variant=mp20_aug_bispec]}

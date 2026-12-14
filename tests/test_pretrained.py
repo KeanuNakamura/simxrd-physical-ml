@@ -28,10 +28,18 @@ def test_architecture_from_weights(enc):
 
 
 def test_bit_exact_upstream_forward(enc):
+    """Algorithmic identity is checked bit-exactly in float64. In float32 some CPU builds (aarch64/DGX Spark,
+    torch 2.14) reassociate reductions depending on tensor layout: there even the unmodified upstream forward
+    changes by ~1e-4 between batch sizes 1 and 2, so fp32 is checked to a tolerance of that order."""
+    import copy
+
     torch.manual_seed(0)
     x = torch.randn(2, 1, 8500)
+    e64 = copy.deepcopy(enc).double()
     with torch.no_grad():
-        assert torch.equal(enc.upstream_forward(x), enc.forward_features(x, ("head",))["head"])
+        assert torch.equal(e64.upstream_forward(x.double()), e64.forward_features(x.double(), ("head",))["head"])
+        a, b = enc.upstream_forward(x), enc.forward_features(x, ("head",))["head"]
+    assert ((a - b).norm() / a.norm()) < 1e-4
 
 
 def test_active_parameters(enc):

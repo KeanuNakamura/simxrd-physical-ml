@@ -1,0 +1,36 @@
+# Night 5 (session 4): strain_dev as the only target, so that the unidentifiable isotropic targets cannot dominate the loss
+# under reference mis-scale augmentation. REAL Production DB v1, validation-only, no test evaluation.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+common: []
+runs:
+- name: n5_H_dev
+  group: dev
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_dev]
+- name: n5_H_dev_augref
+  group: dev
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_dev]
+  - 'training.augment=[{kind: ref_scale, level: [0, 0.01], signed: true}]'
+- name: n5_H_dev_augref_e04
+  group: dev
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_dev]
+  - 'training.augment=[{kind: ref_scale, level: [0, 0.01], signed: true}]'
+  - model.strain_max=0.04
+  - model.strain_points=257

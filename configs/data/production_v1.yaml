@@ -1,0 +1,11 @@
+# Production DB v1 (1000 structures x 30 perturbed patterns; docs/DATA_FORMAT.md §5).
+# root: the directory holding the 7 files (SimXRD_dataset_v1/) or its parent containing merged/.
+# The arrays are opened read-only in place (mmap); never copy or rewrite them.
+data:
+  root: ${SIMXRD_PRODUCTION_V1_ROOT}
+  grid: {start: 10.0, step: 0.02, n: 3500}   # 10.00-79.98 deg, as documented by the collaborator
+  wavelength: null                           # NOT confirmed by the collaborator; adapters assume 1.54184 A
+  targets: [strain_rms]
+  train_structure_fraction: null             # data-efficiency curves (G6) subsample train structures only
+  fraction_seed: 0
+  max_samples_per_split: null

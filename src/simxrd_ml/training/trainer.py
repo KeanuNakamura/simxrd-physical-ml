@@ -16,7 +16,15 @@ import pandas as pd
 import torch
 import torch.nn.functional as F
 
-from simxrd_ml.data.paired import PairedSplit, PairedXRDData, make_loader, structure_fraction
+from simxrd_ml.data.corruptions import apply_corruptions
+from simxrd_ml.data.paired import (
+    PairedSplit,
+    PairedXRDData,
+    cv_fold_structures,
+    make_loader,
+    structure_fraction,
+)
+from simxrd_ml.data.production_v2 import open_dataset
 from simxrd_ml.data.schema import resolve_targets
 from simxrd_ml.evaluation.metrics import evaluate_predictions, uncertainty_metrics
 from simxrd_ml.models.backbone_factory import backbone_is_trainable
@@ -49,6 +57,20 @@ def masked_loss(out: dict, target: torch.Tensor, mask: torch.Tensor, kind: str, 
         raise ValueError(kind)
     per_target = (per * m).sum(0) / m.sum(0).clamp(min=1)
     return (per_target * weights).sum() / weights.sum()
+
+
+def orbit_min_loss(out: dict, orbit: torch.Tensor, mask: torch.Tensor, kind: str, weights: torch.Tensor) -> torch.Tensor:
+    """Symmetry-aware loss: the error to the *nearest* symmetry-equivalent label vector.
+
+    orbit (B, M, T) holds every equivalent description of the sample's deformation (padded with repeats). A plain
+    per-component loss would pull the prediction towards the orbit mean, which is not a valid answer."""
+    if kind not in ("mse", "l1"):
+        raise ValueError("loss_symmetry=orbit_min supports mse and l1")
+    diff = out["pred"].float().unsqueeze(1) - orbit
+    per = diff**2 if kind == "mse" else diff.abs()
+    w = (mask.float() * weights).unsqueeze(1)
+    per_image = (per * w).sum(-1) / w.sum(-1).clamp(min=1e-12)  # (B, M)
+    return per_image.min(1).values.mean()
 
 
 # --------------------------------------------------------------------------------------------- optim
@@ -90,20 +112,46 @@ def build_scheduler(opt, tcfg: dict, total_steps: int):
 # --------------------------------------------------------------------------------------------- data
 def build_data(cfg: dict):
     dcfg = cfg["data"]
-    root = dcfg.get("root")
-    if not root:
-        raise ValueError("data.root is not set (pass data.root=/path or set the referenced environment variable)")
-    data = PairedXRDData(root, grid=dcfg.get("grid"), wavelength=dcfg.get("wavelength"))
+    data = open_dataset(dcfg)
     targets = resolve_targets(dcfg.get("targets"))
     subset = None
     frac = dcfg.get("train_structure_fraction")
     if frac is not None and float(frac) < 1.0:
         subset = structure_fraction(data, "train", float(frac), int(dcfg.get("fraction_seed", 0)))
     ms = dcfg.get("max_samples_per_split")
+    ref = dcfg.get("reference", "ideal")
+    kw = {"reference": ref}
+    rc = dcfg.get("reflections")
+    if rc:  # indexed reference reflections (hkl-derived token features) and symmetry-equivalent labels
+        from simxrd_ml.physics.reflections import crystals_from_cells, load_reference_crystals
+
+        first = data.samples.drop_duplicates("structure_index")
+        L0, _ = data.lattices(first["xrd_row"].to_numpy())
+        if hasattr(data, "conventional_cells"):  # v2 packages ship the reference cells in the label setting
+            crystals = crystals_from_cells(data.conventional_cells())
+        else:
+            crystals = load_reference_crystals(rc["structures"],
+                                               {int(s): L for s, L in zip(first["structure_index"], L0)})
+        kw.update(reflections=crystals, max_reflections=int(rc.get("max_reflections", 192)),
+                  symmetry_orbit=bool(rc.get("symmetry_orbit", False)))
+    cv = dcfg.get("cv")
+    if cv:  # structure-level K-fold inside train+val; the test split is untouched
+        tr_ids, va_ids = cv_fold_structures(data, int(cv["folds"]), int(cv["fold"]), int(cv.get("seed", 0)))
+        if frac is not None and float(frac) < 1.0:
+            k = max(1, int(round(float(frac) * len(tr_ids))))
+            pick = np.random.default_rng(int(dcfg.get("fraction_seed", 0))).choice(tr_ids, size=k, replace=False)
+            tr_ids = sorted(int(i) for i in pick)
+        src = ("train", "val")
+        splits = {
+            "train": PairedSplit(data, "train", targets, tr_ids, ms, source_splits=src, **kw),
+            "val": PairedSplit(data, "val", targets, va_ids, ms, source_splits=src, **kw),
+            "test": PairedSplit(data, "test", targets, None, ms, **kw),
+        }
+        return data, targets, splits
     splits = {
-        "train": PairedSplit(data, "train", targets, subset, ms),
-        "val": PairedSplit(data, "val", targets, None, ms),
-        "test": PairedSplit(data, "test", targets, None, ms),
+        "train": PairedSplit(data, "train", targets, subset, ms, **kw),
+        "val": PairedSplit(data, "val", targets, None, ms, **kw),
+        "test": PairedSplit(data, "test", targets, None, ms, **kw),
     }
     return data, targets, splits
 
@@ -151,8 +199,18 @@ def predict(model, ds, device, batch_size: int, autocast_dtype=None, phys=None) 
     keep = [c for c in ("xrd_row", "structure_index", "ideal_xrd_row", "split", "mp_id", "crystal_system",
                         "deformation_mode", "rms_group", "sample_in_structure") if c in base.columns]
     df = base[keep].copy()
+    true = ds.target_values[idx]
+    orbit = getattr(ds, "orbit_values", None)
+    if orbit is not None:
+        # symmetry-aware evaluation: compare with the nearest symmetry-equivalent label vector; the labelled one
+        # is kept in <target>_label. Without this, the axis-label ambiguity is counted as model error.
+        scale = np.array([t.scale for t in targets])
+        d = (((P[:, None, :] - orbit[idx] * scale) ** 2) * ds.target_mask[idx][:, None, :]).sum(-1)
+        true = orbit[idx][np.arange(len(idx)), d.argmin(1)]
     for j, t in enumerate(targets):
-        df[f"{t.name}_true"] = np.where(ds.target_mask[idx, j], ds.target_values[idx, j], np.nan)
+        if orbit is not None:
+            df[f"{t.name}_label"] = np.where(ds.target_mask[idx, j], ds.target_values[idx, j], np.nan)
+        df[f"{t.name}_true"] = np.where(ds.target_mask[idx, j], true[:, j], np.nan)
         df[f"{t.name}_pred"] = P[:, j] / t.scale
         if vars_:
             df[f"{t.name}_var"] = torch.cat(vars_).numpy()[:, j] / t.scale**2
@@ -221,6 +279,12 @@ def run_training(cfg: dict, resume: bool = False) -> Path:
     opt = build_optimizer(model, tcfg)
     sched = build_scheduler(opt, tcfg, total_steps)
     loss_kind = tcfg.get("loss", "gaussian_nll" if mcfg.get("probabilistic") else "mse")
+    loss_symmetry = tcfg.get("loss_symmetry", "none")
+    if loss_symmetry not in ("none", "orbit_min"):
+        raise ValueError("training.loss_symmetry must be none|orbit_min")
+    augment = list(tcfg.get("augment") or [])  # training-time input corruptions (data/corruptions.py); never at eval
+    if augment and use_cache:
+        raise ValueError("training.augment needs raw inputs: disable training.feature_cache")
     weights = torch.tensor([t.weight for t in targets], device=device)
     clip = float(tcfg.get("clip_grad_norm", 1.0) or 0)
     es = tcfg.get("early_stopping") or {}
@@ -235,7 +299,10 @@ def run_training(cfg: dict, resume: bool = False) -> Path:
         opt.load_state_dict(ck["optimizer"])
         sched.load_state_dict(ck["scheduler"])
         state = ck["state"]
-        torch.set_rng_state(ck["rng"]["torch"])
+        # map_location moves the saved CPU generator state to the device; set_rng_state needs a CPU ByteTensor
+        torch.set_rng_state(ck["rng"]["torch"].cpu())
+        if ck["rng"].get("cuda") is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all([t.cpu() for t in ck["rng"]["cuda"]])
         np.random.set_state(ck["rng"]["numpy"])
         print(f"Resumed from epoch {state['epoch']} step {state['step']}")
 
@@ -265,13 +332,19 @@ def run_training(cfg: dict, resume: bool = False) -> Path:
         opt.zero_grad(set_to_none=True)
         g = torch.Generator().manual_seed(seed + state["epoch"])
         train_loader.sampler.sampler.generator = g
+        aug_gen = torch.Generator(device=device).manual_seed(seed * 100003 + state["epoch"]) if augment else None
         for i, b in enumerate(train_loader):
             if phys is not None:
                 b["phys"] = torch.from_numpy(phys["train"][b["index"].numpy()]).float()
             b = to_device(b, device)
+            if augment:
+                b = apply_corruptions(b, augment, data.grid.start, data.grid.step, aug_gen)
             with torch.autocast(device.type, dtype=amp, enabled=amp is not None):
                 out = model(b)
-            loss = masked_loss(out, b["target"], b["target_mask"], loss_kind, weights) / accum
+            if loss_symmetry == "orbit_min":
+                loss = orbit_min_loss(out, b["target_orbit"], b["target_mask"], loss_kind, weights) / accum
+            else:
+                loss = masked_loss(out, b["target"], b["target_mask"], loss_kind, weights) / accum
             if not torch.isfinite(loss):
                 raise FloatingPointError(f"Non-finite loss at step {state['step']}")
             loss.backward()
@@ -365,7 +438,8 @@ def _save(path: Path, model, opt, sched, state) -> None:
     tmp = path.with_suffix(".tmp")
     torch.save({"model_trainable": _trainable_state(model), "optimizer": opt.state_dict(),
                 "scheduler": sched.state_dict(), "state": state,
-                "rng": {"torch": torch.get_rng_state(), "numpy": np.random.get_state()}}, tmp)
+                "rng": {"torch": torch.get_rng_state(), "numpy": np.random.get_state(),
+                        "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}}, tmp)
     tmp.replace(path)
 
 

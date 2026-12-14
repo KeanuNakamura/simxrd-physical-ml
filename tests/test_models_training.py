@@ -100,8 +100,59 @@ def test_banded_attention_neighbourhood():
     assert torch.allclose(w[0, 0, :, :r], torch.zeros(2, r))
 
 
+@pytest.mark.parametrize("extra", [
+    {"name": "H"}, {"name": "H", "attn_layers": 0, "use_ideal_window": False, "max_peaks": 8},
+    {"name": "G", "axis": "log_sin", "axis_points": 512, "window_pts": 32, "stride_pts": 16},
+    {"name": "G", "inputs": ["pert", "diff"], "pool": "mean", "use_pos": False, "norm": False},
+    {"name": "G", "conv_layers": 3, "conv_dilations": [1, 2, 4], "attn_layers": 1, "ideal_blur_deg": 0.1},
+])
+def test_task_specific_models(batch, extra):
+    d, ds, b = batch
+    m = build_model(dict(extra), ds.targets, d.grid)
+    out = m(b)
+    assert out["pred"].shape == (4, 1) and torch.isfinite(out["pred"]).all() and (out["pred"] >= 0).all()
+    out["pred"].sum().backward()
+    assert any(p.grad is not None and p.grad.abs().sum() > 0 for p in m.parameters())
+
+
+def test_peak_token_strain_coordinates(batch):
+    """A reflection displaced by an isotropic strain eps must appear at e = eps in H's sampling grid."""
+    d, ds, _ = batch
+    m = build_model({"name": "H", "max_peaks": 1, "strain_points": 401}, ds.targets, d.grid)
+    tt = torch.as_tensor(d.grid.values, dtype=torch.float32)
+    k0, eps = d.grid.n // 2, 0.005
+    th0 = torch.deg2rad(tt[k0] / 2)
+    tt_shift = 2 * torch.rad2deg(torch.asin(torch.sin(th0) / (1 + eps)))  # d -> d (1 + eps)
+    pert = torch.exp(-0.5 * ((tt - tt_shift) / (2 * d.grid.step)) ** 2).unsqueeze(0)
+    idx = torch.tensor([[k0]])
+    theta = torch.deg2rad((m.start + m.step * idx.float()) / 2)
+    pos = idx.float().unsqueeze(-1) + (-2.0 * torch.rad2deg(torch.tan(theta)) / m.step).unsqueeze(-1) * m.e_grid
+    e_hat = float(m.e_grid[m._sample(pert, pos)[0, 0].argmax()])
+    assert abs(e_hat - eps) < 3e-4
+
+
+def test_cv_folds_are_structure_level_and_exclude_test(fixture_dataset):
+    from simxrd_ml.data.paired import cv_fold_structures
+    d = PairedXRDData(fixture_dataset)
+    test_ids = set(d.split_structures("test").tolist())
+    pool = set(d.split_structures("train").tolist()) | set(d.split_structures("val").tolist())
+    seen = []
+    for k in range(3):
+        tr, va = cv_fold_structures(d, 3, k, seed=1)
+        assert not set(tr) & set(va) and set(tr) | set(va) == pool and not (set(tr) | set(va)) & test_ids
+        seen += va
+        t = resolve_targets(["strain_rms"])
+        s_tr = PairedSplit(d, "train", t, tr, source_splits=("train", "val"))
+        s_va = PairedSplit(d, "val", t, va, source_splits=("train", "val"))
+        assert not set(s_tr.structure_index.tolist()) & set(s_va.structure_index.tolist())
+        assert not set(s_va.structure_index.tolist()) & test_ids
+    assert sorted(seen) == sorted(pool)
+    with pytest.raises(ValueError):
+        PairedSplit(d, "val", resolve_targets(["strain_rms"]), None, source_splits=("test",))
+
+
 def test_aliases_cover_required():
-    assert {"A", "B", "C", "D1", "D2", "D3", "E", "F", "G"} <= set(ALIASES)
+    assert {"A", "B", "C", "D1", "D2", "D3", "E", "F", "G", "H"} <= set(ALIASES)
 
 
 def _cfg(root, out, name, cache, epochs=2, **extra):

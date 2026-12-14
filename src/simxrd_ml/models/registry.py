@@ -8,6 +8,7 @@ from simxrd_ml.data.schema import TargetSpec
 from simxrd_ml.models.baselines_nn import (
     CollaboratorCNN,
     IndependentPairedCNN,
+    PeakTokenPaired,
     PhysicsHybrid,
     RawWindowPaired,
 )
@@ -32,11 +33,13 @@ REGISTRY: dict[str, type[nn.Module]] = {
     "multilevel": MultiLevelFusion,  # E
     "physics_hybrid": PhysicsHybrid,  # F
     "raw_window": RawWindowPaired,  # G
+    "peak_token": PeakTokenPaired,  # H
     "paired_cnn": IndependentPairedCNN,  # independent CNN (NOT Model C)
     "collab_cnn": CollaboratorCNN,  # collaborator's exact Model A / C
 }
 ALIASES = {"A": "pooled_fusion", "B": "early_fusion", "C": "bispectrum", "D1": "token_fusion", "D2": "local_xattn",
-           "D3": "global_xattn", "E": "multilevel", "F": "physics_hybrid", "G": "raw_window"}
+           "D3": "global_xattn", "E": "multilevel", "F": "physics_hybrid", "G": "raw_window",
+           "H": "peak_token"}
 
 
 def build_model(cfg: dict, targets: list[TargetSpec], src_grid: AngularGrid) -> nn.Module:

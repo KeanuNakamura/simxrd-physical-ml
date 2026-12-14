@@ -1,0 +1,21 @@
+# Night 12 (session 5): Bragg least-squares readout for the indexed H (per-reflection strain + confidence, solved
+# against the reference's sensitivities), its no-attention ablation, and a seed replicate of the pooled readout.
+# 666 train / 80 val structures with an indexed reference; symmetry-aware evaluation. REAL v1, validation-only.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 1
+common: []
+runs:
+- name: n12_Hhkl_axes
+  group: c
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_a, strain_b, strain_c]
+  - 'data.reflections={structures: data/production_v1_structures/structures.json.gz, max_reflections: 192, symmetry_orbit:
+    true}'
+  - model.peak_source=reflections
+  - training.loss_symmetry=orbit_min
+  - training.epochs=250
+  - training.early_stopping.patience=40

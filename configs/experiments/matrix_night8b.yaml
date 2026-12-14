@@ -1,0 +1,18 @@
+# Night 8 (session 4): replicate long all-corruption training (seeds) and add the matched long clean control.
+# REAL Production DB v1, validation-only, no test evaluation.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+- 1
+- 2
+common: []
+runs:
+- name: n8_H_dev_long
+  group: b
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_dev]
+  - training.epochs=250
+  - training.early_stopping.patience=40

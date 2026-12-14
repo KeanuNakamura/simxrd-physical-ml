@@ -1,0 +1,22 @@
+# Synthetic development dataset on the production-like grid (requires the `sim` extra, pymatgen).
+# 40 structures (14 pymatgen-bundled MP structures, 24 literature prototypes, 2 fictitious triclinic cells),
+# 41 patterns each (1 exact zero + 40 strained, RMS <= 1 %, half <= 0.2 %), Gaussian Caglioti + 10 nm Scherrer.
+#   python scripts/generate_synthetic_dataset.py --config configs/data/synthetic_dev.yaml --out data/synthetic_dev --workers 4
+synthetic:
+  name: synthetic_dev
+  provenance: synthetic_dev
+  lattice_only: false
+  n_per_structure: 41
+  grids:
+    r10-80_s0.02: {start: 10.0, step: 0.02, n: 3500}
+  dtype: float32
+  seed: 0
+  split_fractions: [0.6, 0.2, 0.2]
+  workers: 1
+  max_rms: 0.01
+  small_fraction: 0.5
+  small_max: 0.002
+  modes: [hydrostatic, uniaxial, anisotropic]
+  wavelength: 1.54184
+  profile: {kind: gaussian, U: 0.05, V: -0.06, W: 0.07, crystallite_size_nm: 10.0, normalize_max: 100.0,
+            background: 0.0, noise_std: 0.0}

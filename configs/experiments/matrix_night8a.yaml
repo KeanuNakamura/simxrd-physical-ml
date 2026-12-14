@@ -1,0 +1,23 @@
+# Night 8 (session 4): replicate long all-corruption training (seeds) and add the matched long clean control.
+# REAL Production DB v1, validation-only, no test evaluation.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 1
+- 2
+common: []
+runs:
+- name: n8_H_dev_augfull_long
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_dev]
+  - 'training.augment=[{kind: ref_drop, level: [0, 0.3], prob: 0.5}, {kind: ref_intensity, level:
+    [0, 0.5]}, {kind: ref_jitter, level: [0, 0.03], prob: 0.5}, {kind: ref_extra, level: [0,
+    3], prob: 0.5}, {kind: noise, level: [0, 1.0]}, {kind: background, level: [0, 5.0], prob:
+    0.5}, {kind: broaden, level: [0, 0.05], prob: 0.5}, {kind: impurity, level: [0, 5.0], prob:
+    0.5}, {kind: zero_shift, level: [0, 0.05], signed: true}, {kind: ref_scale, level: [0, 0.01],
+    signed: true}]'
+  - training.epochs=250
+  - training.early_stopping.patience=40

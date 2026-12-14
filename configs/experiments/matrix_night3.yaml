@@ -1,0 +1,91 @@
+# Night 3 (session 4): auxiliary isotropic/anisotropic strain targets and robustness-by-augmentation.
+# REAL Production DB v1, validation-only selection, no test evaluation. Augmentation is training-time only.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+common: []
+runs:
+- name: n3_H_mt
+  group: mt
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+- name: n3_G_mt
+  group: mt
+  overrides:
+  - model.name=G
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+- name: n3_H_mt_aug_refscale
+  group: mt
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+  - 'training.augment=[{kind: ref_scale, level: [0, 0.01], signed: true}]'
+- name: n3_H_aug_inst
+  group: aug
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'training.augment=[{kind: noise, level: [0, 1.0]}, {kind: background, level: [0, 5.0], prob: 0.5}, {kind: broaden, level: [0, 0.05], prob: 0.5}, {kind: impurity, level: [0, 5.0], prob: 0.5}]'
+- name: n3_H_aug_zero
+  group: aug
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'training.augment=[{kind: zero_shift, level: [0, 0.05], signed: true}]'
+- name: n3_H_aug_ref
+  group: aug
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'training.augment=[{kind: ref_drop, level: [0, 0.3], prob: 0.5}, {kind: ref_intensity, level: [0, 0.5]}, {kind: ref_jitter, level: [0, 0.03], prob: 0.5}, {kind: ref_extra, level: [0, 3], prob: 0.5}]'
+- name: n3_H_aug_all
+  group: aug2
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'training.augment=[{kind: ref_drop, level: [0, 0.3], prob: 0.5}, {kind: ref_intensity, level: [0, 0.5]}, {kind: ref_jitter, level: [0, 0.03], prob: 0.5}, {kind: ref_extra, level: [0, 3], prob: 0.5}, {kind: noise, level: [0, 1.0]}, {kind: background, level: [0, 5.0], prob: 0.5}, {kind: broaden, level: [0, 0.05], prob: 0.5}, {kind: impurity, level: [0, 5.0], prob: 0.5}, {kind: zero_shift, level: [0, 0.05], signed: true}]'
+- name: n3_H_noideal_aug_all
+  group: aug2
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - model.use_ideal_window=false
+  - 'training.augment=[{kind: ref_drop, level: [0, 0.3], prob: 0.5}, {kind: ref_intensity, level: [0, 0.5]}, {kind: ref_jitter, level: [0, 0.03], prob: 0.5}, {kind: ref_extra, level: [0, 3], prob: 0.5}, {kind: noise, level: [0, 1.0]}, {kind: background, level: [0, 5.0], prob: 0.5}, {kind: broaden, level: [0, 0.05], prob: 0.5}, {kind: impurity, level: [0, 5.0], prob: 0.5}, {kind: zero_shift, level: [0, 0.05], signed: true}]'
+- name: n3_G_aug_all
+  group: aug2
+  overrides:
+  - model.name=G
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'training.augment=[{kind: ref_drop, level: [0, 0.3], prob: 0.5}, {kind: ref_intensity, level: [0, 0.5]}, {kind: ref_jitter, level: [0, 0.03], prob: 0.5}, {kind: ref_extra, level: [0, 3], prob: 0.5}, {kind: noise, level: [0, 1.0]}, {kind: background, level: [0, 5.0], prob: 0.5}, {kind: broaden, level: [0, 0.05], prob: 0.5}, {kind: impurity, level: [0, 5.0], prob: 0.5}, {kind: zero_shift, level: [0, 0.05], signed: true}]'
+- name: n3_H_mt_aug_all
+  group: aug2
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+  - 'training.augment=[{kind: ref_drop, level: [0, 0.3], prob: 0.5}, {kind: ref_intensity, level: [0, 0.5]}, {kind: ref_jitter, level: [0, 0.03], prob: 0.5}, {kind: ref_extra, level: [0, 3], prob: 0.5}, {kind: noise, level: [0, 1.0]}, {kind: background, level: [0, 5.0], prob: 0.5}, {kind: broaden, level: [0, 0.05], prob: 0.5}, {kind: impurity, level: [0, 5.0], prob: 0.5}, {kind: zero_shift, level: [0, 0.05], signed: true}]'

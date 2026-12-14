@@ -1,0 +1,33 @@
+# Night 11 (session 5): does Miller-index information let H attribute strain to lattice axes?
+# All runs use the structures with an indexed reference (666 train / 80 val structures) and symmetry-aware evaluation
+# (error to the nearest symmetry-equivalent label). REAL Production DB v1, validation-only, no test evaluation.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+common: []
+runs:
+- name: n11_Hhkl_axes_nosens
+  group: b
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_a, strain_b, strain_c]
+  - 'data.reflections={structures: data/production_v1_structures/structures.json.gz, max_reflections: 192, symmetry_orbit:
+    true}'
+  - training.epochs=250
+  - training.early_stopping.patience=40
+  - model.peak_source=reflections
+  - model.use_sensitivity=false
+  - training.loss_symmetry=orbit_min
+- name: n11_Hhkl_axes_plainloss
+  group: b
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_a, strain_b, strain_c]
+  - 'data.reflections={structures: data/production_v1_structures/structures.json.gz, max_reflections: 192, symmetry_orbit:
+    true}'
+  - training.epochs=250
+  - training.early_stopping.patience=40
+  - model.peak_source=reflections
