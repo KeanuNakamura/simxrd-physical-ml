@@ -1,0 +1,33 @@
+# Night 9 (session 4): multi-property prediction from v1 labels (per-axis, sorted-axis, volume strain), long schedule.
+# REAL Production DB v1, validation-only, no test evaluation.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+common: []
+runs:
+- name: n9_H_sorted
+  group: b
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_min, strain_mid, strain_max]
+  - training.epochs=250
+  - training.early_stopping.patience=40
+- name: n9_H_mean_long
+  group: b
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_mean]
+  - training.epochs=250
+  - training.early_stopping.patience=40
+- name: n9_H_all7
+  group: b
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_rms, strain_mean, strain_dev, hydrostatic_strain, strain_min, strain_mid,
+    strain_max]
+  - training.epochs=250
+  - training.early_stopping.patience=40

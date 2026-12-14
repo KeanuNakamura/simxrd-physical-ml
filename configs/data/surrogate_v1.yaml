@@ -1,0 +1,11 @@
+# SURROGATE of Production DB v1 (scripts/generate_surrogate_v1.py; docs/SURROGATE_V1.md): the same 1000 structures,
+# strain plan and splits, simulated with pysimxrd 1.0.0 WPEM (calibrated on the real demo patterns).
+# Results on it are SURROGATE results: never report them as Production DB performance.
+data:
+  root: data/surrogate_v1_wpem
+  grid: {start: 10.0, step: 0.02, n: 3500}
+  wavelength: 1.54184
+  targets: [strain_rms]
+  train_structure_fraction: null
+  fraction_seed: 0
+  max_samples_per_split: null

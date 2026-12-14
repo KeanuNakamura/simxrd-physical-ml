@@ -1,0 +1,15 @@
+# Base config for Production DB v1 experiments on the DGX. Data root from $SIMXRD_PRODUCTION_V1_ROOT
+# (the folder holding the 7 files, or its parent containing merged/).
+# fp32 backbone + float32 feature cache: bf16 autocast gives ~16 % relative error in pooled backbone features on
+# GB10 and is only ~1.4x faster (PROGRESS.md, session 2; outputs/profile/gb10_gb.json).
+defaults: [data/production_v1.yaml, training/dgx.yaml]
+model:
+  name: D1
+  layer: block9
+  backbone: {variant: mpfull_aug_bispec, init: pretrained, grid_adapter: {method: G-B}, trainability: {preset: frozen}}
+training:
+  feature_cache: {enabled: true, dtype: float32, batch_size: 256}
+run:
+  name: prod_v1_base
+  output_dir: outputs/prod_v1
+  precision: fp32

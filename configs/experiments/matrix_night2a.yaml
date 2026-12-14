@@ -1,0 +1,12 @@
+# Night 2 (session 4): seed replication of the night-1 leaders
+# REAL Production DB v1, validation-only selection, no test evaluation. 100 epochs, patience 15.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds: [1, 2]
+common: []
+runs:
+  - {name: n2_H_base, group: seeds, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15]}
+  - {name: n2_H_noattn, group: seeds, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.attn_layers=0]}
+  - {name: n2_H_noideal, group: seeds, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.use_ideal_window=false]}
+  - {name: n2_H_k128, group: seeds, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.max_peaks=128]}
+  - {name: n2_G_w256, group: seeds, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.width=256]}

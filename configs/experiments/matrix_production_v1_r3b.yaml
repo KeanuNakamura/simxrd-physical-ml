@@ -1,0 +1,12 @@
+# R3 seed/budget follow-up on REAL Production DB v1 (PROGRESS.md, session 3). Validation-only; no test evaluation.
+# Purpose: (1) 3 seeds for the two best frozen pretrained readouts, so the gap to raw windows (G) is not a
+# one-seed result; (2) G with a longer schedule, since 2 of 3 G seeds were still improving at epoch 40.
+#   python scripts/run_experiments.py --matrix configs/experiments/matrix_production_v1_r3b.yaml
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1
+seeds: [0, 1, 2]
+common: []
+runs:
+  - {name: r3b_G_raw_e100, group: glong, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15]}
+  - {name: r3b_D1_local, group: seeds, overrides: [model.layer=local]}
+  - {name: r3b_D1_tokenizer, group: seeds, overrides: [model.layer=tokenizer]}

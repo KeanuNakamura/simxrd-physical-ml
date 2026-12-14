@@ -1,0 +1,16 @@
+# Base for experiments on the Production DB v1 surrogate (DGX Spark). fp32 throughout: bf16 autocast gives
+# ~16 % relative error in backbone features on GB10 (PROGRESS.md, session 2) and is only 1.4x faster.
+defaults: [data/surrogate_v1.yaml, training/dgx.yaml]
+model:
+  name: D1
+  layer: block9
+  backbone: {variant: mpfull_aug_bispec, init: pretrained, grid_adapter: {method: G-B}, trainability: {preset: frozen}}
+training:
+  feature_cache: {enabled: true, dtype: float32, batch_size: 256}
+  num_workers: 2
+run:
+  name: surrogate_v1_base
+  output_dir: outputs/surrogate_v1/runs
+  device: cuda
+  precision: fp32
+  n_boot: 1000

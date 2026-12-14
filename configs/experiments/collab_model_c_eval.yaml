@@ -1,0 +1,20 @@
+# Evaluate the collaborator's exact Model C (architecture imported unmodified from references/model_c).
+# Requires the collaborator's trained checkpoint and Production DB v1. The checkpoint (best epoch 9,
+# 537,553 parameters) was uploaded by the repository owner to main in commit bb08bc4 at
+#   model_cnn/model_baseline/runs/model_c_production_v1/best_model.pt
+# and its SHA256 is pinned below. Any copy (in the repo or elsewhere on the DGX) is verified before loading:
+#   python scripts/evaluate.py --config configs/experiments/collab_model_c_eval.yaml --split val \
+#       model.checkpoint=model_cnn/model_baseline/runs/model_c_production_v1/best_model.pt
+# Without model.checkpoint the network is randomly initialised: that is NOT Model C's reported performance.
+defaults: [data/production_v1.yaml]
+data:
+  targets: [strain_rms]
+model:
+  name: collab_cnn
+  kind: C
+  checkpoint: null
+  checkpoint_sha256: fd189655f72db4657f8d9a90c59af9be08c4bf7e4c13ac9d007916e72fcdeea2  # as uploaded in bb08bc4
+run:
+  name: collab_model_c
+  device: auto
+  precision: fp32

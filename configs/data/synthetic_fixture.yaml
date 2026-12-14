@@ -1,0 +1,14 @@
+# Tiny lattice-only fixture (no pymatgen): 9 lattices x 6 patterns on the production-like grid.
+# Peak positions are exact; intensities are NOT physical. Tests only (tests/conftest.py builds the same).
+#   python scripts/generate_synthetic_dataset.py --config configs/data/synthetic_fixture.yaml --out data/fixture
+synthetic:
+  name: fixture
+  provenance: fixture
+  lattice_only: true
+  n_per_structure: 6
+  grids:
+    r10-80_s0.02: {start: 10.0, step: 0.02, n: 3500}
+  dtype: float32
+  seed: 123
+  split_fractions: [0.5, 0.25, 0.25]
+  workers: 1

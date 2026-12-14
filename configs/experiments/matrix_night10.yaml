@@ -1,0 +1,36 @@
+# Night 10 (session 5): window half-width vs strain range, as a v1 analogue of v2 (v2: +-5 % axial vs H's +-2 % window,
+# ratio 0.4; v1 max strain is 1 %, so strain_max=0.004 reproduces that ratio). Baseline strain_max=0.02 is n9_H_sorted.
+# REAL Production DB v1, validation-only, no test evaluation. Not a v2 result.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+common: []
+runs:
+- name: n10_H_sorted_emax004
+  group: w
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_min, strain_mid, strain_max]
+  - training.epochs=250
+  - training.early_stopping.patience=40
+  - model.strain_max=0.004
+- name: n10_H_sorted_emax01
+  group: w
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_min, strain_mid, strain_max]
+  - training.epochs=250
+  - training.early_stopping.patience=40
+  - model.strain_max=0.01
+- name: n10_H_sorted_emax05
+  group: w
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_min, strain_mid, strain_max]
+  - training.epochs=250
+  - training.early_stopping.patience=40
+  - model.strain_max=0.05

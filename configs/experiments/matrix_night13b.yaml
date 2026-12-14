@@ -1,0 +1,25 @@
+# Night 13 (session 5): seed replicate of the 7-head vs single-target comparison (5.7). REAL Production DB v1,
+# validation-only, no test evaluation.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 2
+common: []
+runs:
+- name: n13_H_all7_s2
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_rms, strain_mean, strain_dev, hydrostatic_strain, strain_min, strain_mid,
+    strain_max]
+  - training.epochs=250
+  - training.early_stopping.patience=40
+- name: n13_H_rms_long_s2
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_rms]
+  - training.epochs=250
+  - training.early_stopping.patience=40

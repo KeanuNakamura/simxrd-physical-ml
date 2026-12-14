@@ -1,0 +1,20 @@
+# Session 6, group B: models trained ONLY on the 160 train structures of the v2 subset. Validation only, no test.
+base: configs/experiments/prod_v2_base.yaml
+output_dir: outputs/v2/subset_only
+seeds: [0]
+common: [training.epochs=150, training.early_stopping.patience=30]
+runs:
+- {name: b1_collabC_rms, group: a, overrides: [model.name=collab_cnn, model.kind=C, 'data.targets=[strain_rms]']}
+- {name: b1_G_w256_rms, group: a, overrides: [model.name=G, model.width=256, 'data.targets=[strain_rms]']}
+- {name: b1_paired_cnn_six, group: a, overrides: [model.name=paired_cnn]}
+- {name: b1_G_w256_six, group: a, overrides: [model.name=G, model.width=256]}
+- name: b1_Hhkl_lsq_axes
+  group: a
+  overrides:
+  - model.name=H
+  - 'data.targets=[strain_a, strain_b, strain_c]'
+  - 'data.reflections={max_reflections: 192, symmetry_orbit: true}'
+  - model.peak_source=reflections
+  - model.readout=lsq
+  - model.strain_max=0.06
+  - training.loss_symmetry=orbit_min

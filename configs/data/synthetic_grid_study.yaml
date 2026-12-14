@@ -1,0 +1,12 @@
+# Four-grid study: identical structures, perturbations and splits; the same peak list per pattern rendered
+# onto 10-80/0.02, 10-80/0.01, 5-90/0.02 and 5-90/0.01 (the last one is the native pretraining grid).
+# One dataset directory per grid: data/grid_study/<grid name>/. Scale n_per_structure up on the DGX.
+#   python scripts/generate_synthetic_dataset.py --config configs/data/synthetic_grid_study.yaml --out data/grid_study --workers 4
+defaults: [data/synthetic_dev.yaml]
+synthetic:
+  name: grid_study
+  grids:
+    r10-80_s0.02: {start: 10.0, step: 0.02, n: 3500}   # 10.00-79.98 (Production DB grid)
+    r10-80_s0.01: {start: 10.0, step: 0.01, n: 7000}   # 10.00-79.99
+    r5-90_s0.02: {start: 5.0, step: 0.02, n: 4250}     # 5.00-89.98
+    r5-90_s0.01: {start: 5.0, step: 0.01, n: 8500}     # 5.00-89.99 (pretraining grid)

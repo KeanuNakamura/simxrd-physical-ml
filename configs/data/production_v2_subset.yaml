@@ -1,0 +1,11 @@
+# Production DB v2 representative subset (256 structures x 33 patterns; docs/DATA_FORMAT.md, v2 section).
+# The package ships unsplit; split_file is our fixed structure-level split. Arrays are opened read-only in place.
+data:
+  root: data/production_v2_subset/Production_v2_Representative_Subset
+  split_file: configs/data/production_v2_subset_split.csv
+  edge_mask_bins: 5        # hides the zero-shift fill, which otherwise reveals the shift exactly (production_v2.py)
+  grid: {start: 10.0, step: 0.02, n: 3500}
+  wavelength: 1.54184
+  targets: [strain_a, strain_b, strain_c, dratio_alpha, dratio_beta, dratio_gamma]
+  train_structure_fraction: null
+  max_samples_per_split: null

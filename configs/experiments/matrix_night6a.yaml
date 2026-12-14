@@ -1,0 +1,26 @@
+# Night 6 (session 4): replication and extension of the reference-scale-invariant strain_dev model.
+# REAL Production DB v1, validation-only, no test evaluation.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 1
+- 2
+common: []
+runs:
+- name: n6_H_dev
+  group: dev
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_dev]
+- name: n6_H_dev_augref
+  group: dev
+  overrides:
+  - model.name=H
+  - 'training.augment=[{kind: ref_scale, level: [0, 0.01], signed: true}]'
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_dev]

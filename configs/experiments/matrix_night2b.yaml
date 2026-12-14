@@ -1,0 +1,25 @@
+# Night 2 (session 4): H mechanism, reference dependence, data efficiency
+# REAL Production DB v1, validation-only selection, no test evaluation. 100 epochs, patience 15.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds: [0]
+common: []
+runs:
+  # mechanism: is it peak-centring, the strain coordinate, or the angle features?
+  - {name: n2_H_coord_tt, group: mech, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.coord=two_theta]}
+  - {name: n2_H_noscalar, group: mech, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.use_scalars=false]}
+  - {name: n2_H_m257, group: mech, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.strain_points=257]}
+  - {name: n2_H_emax03, group: mech, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.strain_max=0.03]}
+  - {name: n2_H_L4, group: mech, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.attn_layers=4]}
+  - {name: n2_H_w256_L4, group: mech, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, model.width=256, model.attn_layers=4]}
+  # reference: measured-like zero-strain pattern of the same structure instead of the simulated ideal sticks
+  - {name: n2_G_refzero, group: ref, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.reference=zero_strain]}
+  - {name: n2_H_refzero, group: ref, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.reference=zero_strain, model.peak_source=nms]}
+  - {name: n2_G_w256_refzero, group: ref, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.reference=zero_strain, model.width=256]}
+  # data efficiency (fraction of TRAIN structures; validation unchanged)
+  - {name: n2_H_frac01, group: data, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.train_structure_fraction=0.1]}
+  - {name: n2_G_frac01, group: data, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.train_structure_fraction=0.1]}
+  - {name: n2_H_frac025, group: data, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.train_structure_fraction=0.25]}
+  - {name: n2_G_frac025, group: data, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.train_structure_fraction=0.25]}
+  - {name: n2_H_frac05, group: data, overrides: [model.name=H, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.train_structure_fraction=0.5]}
+  - {name: n2_G_frac05, group: data, overrides: [model.name=G, training.feature_cache.enabled=false, training.epochs=100, training.early_stopping.patience=15, data.train_structure_fraction=0.5]}

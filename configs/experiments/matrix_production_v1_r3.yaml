@@ -1,0 +1,22 @@
+# R3 follow-up on REAL Production DB v1 (PROGRESS.md, session 3). Validation-only selection; no test evaluation.
+# Added after the real-data layer probes showed accuracy falling with depth (block9 R2 0.08 vs local 0.76):
+# the frozen readout layer is swept (exploratory, selection on validation MAE), then fine-tuning as pre-registered.
+#   python scripts/run_experiments.py --matrix configs/experiments/matrix_production_v1_r3.yaml --group layer
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1
+seeds: [0]
+common: []
+runs:
+  # frozen D1 readout layer sweep (pretrained and random-init control)
+  - {name: r3_D1_local, group: layer, overrides: [model.layer=local]}
+  - {name: r3_D1_tokenizer, group: layer, overrides: [model.layer=tokenizer]}
+  - {name: r3_D1_block1, group: layer, overrides: [model.layer=block1]}
+  - {name: r3_D1_block3, group: layer, overrides: [model.layer=block3]}
+  - {name: r3_D1_block6, group: layer, overrides: [model.layer=block6]}
+  - {name: r3_D1_local_rand, group: layer, overrides: [model.layer=local, model.backbone.init=random]}
+  - {name: r3_D1_block1_rand, group: layer, overrides: [model.layer=block1, model.backbone.init=random]}
+  # fine-tuning (pre-registered: last4 and full), D1 readout at block9; caches are disabled when the encoder trains
+  - {name: r3_D1_ft_last4, group: ft, overrides: ["model.backbone.trainability={preset: last4}", training.feature_cache.enabled=false]}
+  - {name: r3_D1_ft_full, group: ft, overrides: ["model.backbone.trainability={preset: full}", training.feature_cache.enabled=false, training.batch_size=32]}
+  # independent paired CNN at the same budget (architecture control for Model C)
+  - {name: r3_paired_cnn, group: cnn, overrides: [model.name=paired_cnn, training.feature_cache.enabled=false, training.lr.new=3.0e-4]}

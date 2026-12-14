@@ -1,0 +1,178 @@
+# Session 4: 5-fold structure-level cross-validation over the train+val structures (test structures excluded by construction).
+# REAL Production DB v1, no test evaluation. Confirms rankings without reusing the single validation split.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1cv
+seeds:
+- 0
+common: []
+runs:
+- name: cv_H_base_f0
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 0, seed: 0}'
+- name: cv_H_base_f1
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 1, seed: 0}'
+- name: cv_H_base_f2
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 2, seed: 0}'
+- name: cv_H_base_f3
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 3, seed: 0}'
+- name: cv_H_base_f4
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 4, seed: 0}'
+- name: cv_G_w256_f0
+  group: b
+  overrides:
+  - model.name=G
+  - model.width=256
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 0, seed: 0}'
+- name: cv_G_w256_f1
+  group: b
+  overrides:
+  - model.name=G
+  - model.width=256
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 1, seed: 0}'
+- name: cv_G_w256_f2
+  group: b
+  overrides:
+  - model.name=G
+  - model.width=256
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 2, seed: 0}'
+- name: cv_G_w256_f3
+  group: b
+  overrides:
+  - model.name=G
+  - model.width=256
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 3, seed: 0}'
+- name: cv_G_w256_f4
+  group: b
+  overrides:
+  - model.name=G
+  - model.width=256
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 4, seed: 0}'
+- name: cv_G_base_f0
+  group: a
+  overrides:
+  - model.name=G
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 0, seed: 0}'
+- name: cv_G_base_f1
+  group: a
+  overrides:
+  - model.name=G
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 1, seed: 0}'
+- name: cv_G_base_f2
+  group: a
+  overrides:
+  - model.name=G
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 2, seed: 0}'
+- name: cv_G_base_f3
+  group: a
+  overrides:
+  - model.name=G
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 3, seed: 0}'
+- name: cv_G_base_f4
+  group: a
+  overrides:
+  - model.name=G
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 4, seed: 0}'
+- name: cv_H_noattn_f0
+  group: b
+  overrides:
+  - model.name=H
+  - model.attn_layers=0
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 0, seed: 0}'
+- name: cv_H_noattn_f1
+  group: b
+  overrides:
+  - model.name=H
+  - model.attn_layers=0
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 1, seed: 0}'
+- name: cv_H_noattn_f2
+  group: b
+  overrides:
+  - model.name=H
+  - model.attn_layers=0
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 2, seed: 0}'
+- name: cv_H_noattn_f3
+  group: b
+  overrides:
+  - model.name=H
+  - model.attn_layers=0
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 3, seed: 0}'
+- name: cv_H_noattn_f4
+  group: b
+  overrides:
+  - model.name=H
+  - model.attn_layers=0
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - 'data.cv={folds: 5, fold: 4, seed: 0}'

@@ -8,17 +8,18 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Research data and outputs
-data/
-datasets/
-checkpoints/
-weights/
-outputs/
-runs/
-artifacts/
-cache/
-logs/
-downloads/
+# Research data and outputs (anchored to the repository root: an unanchored `data/` once silently
+# excluded the source package src/simxrd_ml/data/ and configs/data/ from git)
+/data/
+/datasets/
+/checkpoints/
+/weights/
+/outputs/
+/runs/
+/artifacts/
+/cache/
+/logs/
+/downloads/
 
 # Large binary files
 *.npy
@@ -44,3 +45,11 @@ downloads/
 
 # Local configuration
 .claude/settings.local.json
+
+# Pinned upstream source checkout (fetched by scripts/fetch_pretrained.py)
+third_party/
+# Matplotlib/pytest temp
+.mplconfig/
+
+# Production DB v1 as uploaded into the working tree (read in place; never commit)
+/SimXRD_dataset_v1/

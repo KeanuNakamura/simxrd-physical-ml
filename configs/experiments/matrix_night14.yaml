@@ -1,0 +1,23 @@
+# Night 14 (session 5b): does the indexed LSQ-H proposal keep its accuracy with a token window wide enough for v2's
+# +-5 % axial deformation (same 129 samples per token, so 2.5x coarser sampling)? Baseline strain_max=0.02 is
+# n12_Hhkl_lsq_s0. REAL Production DB v1, validation-only, no test evaluation. Not a v2 result.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+common: []
+runs:
+- name: n14_Hhkl_lsq_win5
+  group: a
+  overrides:
+  - model.name=H
+  - training.feature_cache.enabled=false
+  - data.targets=[strain_a, strain_b, strain_c]
+  - 'data.reflections={structures: data/production_v1_structures/structures.json.gz, max_reflections: 192, symmetry_orbit:
+    true}'
+  - model.peak_source=reflections
+  - training.loss_symmetry=orbit_min
+  - training.epochs=250
+  - training.early_stopping.patience=40
+  - model.readout=lsq
+  - model.strain_max=0.05

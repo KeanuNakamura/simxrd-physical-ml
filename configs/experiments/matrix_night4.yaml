@@ -1,0 +1,57 @@
+# Night 4 (session 4): is the anisotropic strain component (strain_dev) learnable invariantly to reference lattice scale?
+# REAL Production DB v1, validation-only selection, no test evaluation. Augmentation is training-time only.
+base: configs/experiments/prod_v1_base.yaml
+output_dir: outputs/prod_v1n
+seeds:
+- 0
+common: []
+runs:
+- name: n4_H_mt_augref_e04
+  group: a
+  overrides:
+  - model.name=H
+  - model.strain_max=0.04
+  - model.strain_points=257
+  - 'training.augment=[{kind: ref_scale, level: [0, 0.01], signed: true}]'
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+- name: n4_H_mt_e04
+  group: a
+  overrides:
+  - model.name=H
+  - model.strain_max=0.04
+  - model.strain_points=257
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+- name: n4_G_mt_augref
+  group: b
+  overrides:
+  - model.name=G
+  - model.width=256
+  - 'training.augment=[{kind: ref_scale, level: [0, 0.01], signed: true}]'
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+- name: n4_H_mt_augref002
+  group: b
+  overrides:
+  - model.name=H
+  - 'training.augment=[{kind: ref_scale, level: [0, 0.002], signed: true}]'
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
+- name: n4_G_mt_w256
+  group: b
+  overrides:
+  - model.name=G
+  - model.width=256
+  - training.feature_cache.enabled=false
+  - training.epochs=100
+  - training.early_stopping.patience=15
+  - data.targets=[strain_rms, strain_mean, strain_dev]
